@@ -1,0 +1,632 @@
+<div class="application-detail-wrapper" dir="rtl">
+  <div class="header-bg-gradient"></div>
+
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <div class="loading-container">
+      <mat-spinner diameter="48"></mat-spinner>
+      <h2>در حال دریافت جزئیات پرونده مدرس...</h2>
+      <p>لطفاً چند لحظه صبر نمایید</p>
+    </div>
+  } @else if (!application()) {
+    <div class="not-found-container">
+      <div class="nf-card">
+        <mat-icon>folder_off</mat-icon>
+        <h2>درخواست مورد نظر یافت نشد</h2>
+        <p>ممکن است این درخواست حذف شده یا شناسه آن تغییر کرده باشد.</p>
+        <button mat-flat-button color="primary" (click)="goBack()">
+          <mat-icon>arrow_forward</mat-icon>
+          <span>بازگشت به فهرست درخواست‌ها</span>
+        </button>
+      </div>
+    </div>
+  } @else {
+    <!-- Sticky Sub-Header -->
+    <header class="detail-header-bar">
+      <div class="header-bar-inner">
+        <div class="nav-brand-group">
+          <button
+            type="button"
+            class="back-nav-btn"
+            (click)="goBack()"
+            matTooltip="بازگشت به فهرست"
+          >
+            <mat-icon>arrow_forward</mat-icon>
+          </button>
+          <div class="title-group">
+            <div class="title-with-badge">
+              <h1>پرونده متقاضی: {{ application()!.fullName }}</h1>
+              <span class="status-badge" [attr.data-theme]="getStatusTheme(application()!.status)">
+                <mat-icon>{{ getStatusIcon(application()!.status) }}</mat-icon>
+                <span>{{ getStatusLabel(application()!.status) }}</span>
+              </span>
+            </div>
+            <p class="subtitle">
+              شناسه پیگیری: <span class="mono-id" dir="ltr">#{{ application()!._id }}</span> • تاریخ
+              ثبت اولیه:
+              {{ formatDate(application()!.submittedAt || application()!.createdAt) }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Sticky Header Direct Actions -->
+        @if (application()!.status === 'PENDING_REVIEW') {
+          <div class="header-action-btns">
+            <button
+              type="button"
+              class="btn-action approve"
+              (click)="openActionModal('approve')"
+              [disabled]="isActionLoading()"
+            >
+              <mat-icon>check_circle</mat-icon>
+              <span>تایید صلاحیت</span>
+            </button>
+            <button
+              type="button"
+              class="btn-action correction"
+              (click)="openActionModal('correction')"
+              [disabled]="isActionLoading()"
+            >
+              <mat-icon>build_circle</mat-icon>
+              <span>درخواست اصلاح</span>
+            </button>
+            <button
+              type="button"
+              class="btn-action reject"
+              (click)="openActionModal('reject')"
+              [disabled]="isActionLoading()"
+            >
+              <mat-icon>cancel</mat-icon>
+              <span>رد درخواست</span>
+            </button>
+          </div>
+        }
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="content-container">
+      <!-- Status Feedback Callouts (if rejected or requested correction) -->
+      @if (application()!.status === 'REJECTED' && application()!.rejectionReason) {
+        <section class="feedback-banner rejected">
+          <div class="banner-icon">
+            <mat-icon>cancel</mat-icon>
+          </div>
+          <div class="banner-content">
+            <h3>درخواست تدریس رد شده است</h3>
+            <p class="feedback-message">{{ application()!.rejectionReason }}</p>
+          </div>
+        </section>
+      }
+
+      @if (application()!.status === 'REQUIRES_CORRECTION' && application()!.correctionFeedback) {
+        <section class="feedback-banner correction">
+          <div class="banner-icon">
+            <mat-icon>edit_note</mat-icon>
+          </div>
+          <div class="banner-content">
+            <h3>پرونده جهت اصلاح به متقاضی بازگردانده شده است</h3>
+            <p class="feedback-message">{{ application()!.correctionFeedback }}</p>
+          </div>
+        </section>
+      }
+
+      <!-- Two-Column Dossier Grid -->
+      <div class="dossier-grid">
+        <!-- ================= Right Column: Experience, Education, Documents ================= -->
+        <div class="dossier-main-col">
+          <!-- Specialties & Expertise Card -->
+          <div class="section-card">
+            <div class="card-header-styled">
+              <div class="header-icon primary">
+                <mat-icon>psychology</mat-icon>
+              </div>
+              <div class="header-titles">
+                <h2>حوزه‌های تخصصی و مهارت‌ها</h2>
+                <span>تخصص‌های اعلام‌شده توسط متقاضی برای تدریس</span>
+              </div>
+              <span class="count-pill">{{ application()!.expertise?.length || 0 }} تخصص</span>
+            </div>
+            <div class="card-content-styled">
+              @if (application()!.expertise && application()!.expertise.length > 0) {
+                <div class="expertise-chips-grid">
+                  @for (skill of application()!.expertise; track skill) {
+                    <div class="expertise-chip-item">
+                      <mat-icon>check</mat-icon>
+                      <span>{{ skill }}</span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-dossier-box">
+                  <mat-icon>school</mat-icon>
+                  <p>هیچ حوزه تخصصی توسط متقاضی ثبت نشده است.</p>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Education Timeline Card -->
+          <div class="section-card">
+            <div class="card-header-styled">
+              <div class="header-icon education">
+                <mat-icon>school</mat-icon>
+              </div>
+              <div class="header-titles">
+                <h2>سوابق تحصیلی و دانشگاهی</h2>
+                <span>مدارک و مقاطع آکادمیک اخذ شده</span>
+              </div>
+              <span class="count-pill">{{ application()!.education?.length || 0 }} مدرک</span>
+            </div>
+            <div class="card-content-styled">
+              @if (application()!.education && application()!.education.length > 0) {
+                <div class="timeline-container">
+                  @for (edu of application()!.education; track $index) {
+                    <div class="timeline-item">
+                      <div class="timeline-indicator">
+                        <div class="indicator-dot"></div>
+                        <div class="indicator-line"></div>
+                      </div>
+                      <div class="timeline-card">
+                        <div class="t-top-row">
+                          <h4 class="t-institution">{{ edu.institution }}</h4>
+                          <span class="t-degree-badge">{{ edu.degree }}</span>
+                        </div>
+                        <p class="t-field">{{ edu.fieldOfStudy }}</p>
+                        <div class="t-meta">
+                          <mat-icon>date_range</mat-icon>
+                          <span>
+                            {{ formatDate(edu.startDate) }} تا
+                            {{ edu.isCurrent ? 'اکنون (درحال تحصیل)' : formatDate(edu.endDate) }}
+                          </span>
+                        </div>
+                        @if (edu.description) {
+                          <p class="t-desc">{{ edu.description }}</p>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-dossier-box">
+                  <mat-icon>history_edu</mat-icon>
+                  <p>هیچ سابقه تحصیلی ثبت نشده است.</p>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Professional Experience Card -->
+          <div class="section-card">
+            <div class="card-header-styled">
+              <div class="header-icon work">
+                <mat-icon>work_outline</mat-icon>
+              </div>
+              <div class="header-titles">
+                <h2>سوابق کاری و شغلی</h2>
+                <span>تجربیات حرفه‌ای و موقعیت‌های سازمانی</span>
+              </div>
+              <span class="count-pill"
+                >{{ application()!.professionalExperience?.length || 0 }} سابقه</span
+              >
+            </div>
+            <div class="card-content-styled">
+              @if (
+                application()!.professionalExperience &&
+                application()!.professionalExperience.length > 0
+              ) {
+                <div class="timeline-container">
+                  @for (prof of application()!.professionalExperience; track $index) {
+                    <div class="timeline-item">
+                      <div class="timeline-indicator">
+                        <div class="indicator-dot work-dot"></div>
+                        <div class="indicator-line"></div>
+                      </div>
+                      <div class="timeline-card">
+                        <div class="t-top-row">
+                          <h4 class="t-institution">{{ prof.organization }}</h4>
+                          <span class="t-position-badge">{{ prof.position }}</span>
+                        </div>
+                        <div class="t-meta">
+                          <mat-icon>date_range</mat-icon>
+                          <span>
+                            {{ formatDate(prof.startDate) }} تا
+                            {{ prof.isCurrent ? 'اکنون (مشغول به کار)' : formatDate(prof.endDate) }}
+                          </span>
+                        </div>
+                        @if (prof.description) {
+                          <p class="t-desc">{{ prof.description }}</p>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-dossier-box">
+                  <mat-icon>business_center</mat-icon>
+                  <p>هیچ سابقه شغلی ثبت نشده است.</p>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Activities, Publications & Projects Card -->
+          <div class="section-card">
+            <div class="card-header-styled">
+              <div class="header-icon activities">
+                <mat-icon>workspace_premium</mat-icon>
+              </div>
+              <div class="header-titles">
+                <h2>فعالیت‌ها، مقالات و پروژه‌ها</h2>
+                <span>آثار علمی، کارگاه‌ها و پروژه‌های شاخص</span>
+              </div>
+              <span class="count-pill">{{ application()!.activities?.length || 0 }} مورد</span>
+            </div>
+            <div class="card-content-styled">
+              @if (application()!.activities && application()!.activities.length > 0) {
+                <div class="activities-grid">
+                  @for (act of application()!.activities; track $index) {
+                    <div class="activity-card-item">
+                      <div class="act-header">
+                        <span class="act-tag">{{ getActivityTypeLabel(act.type) }}</span>
+                        @if (act.startDate || act.endDate) {
+                          <span class="act-date">
+                            {{ formatDate(act.startDate) }} -
+                            {{ act.isCurrent ? 'تاکنون' : formatDate(act.endDate) }}
+                          </span>
+                        }
+                      </div>
+                      <h4 class="act-title">{{ act.title }}</h4>
+                      @if (act.description) {
+                        <p class="act-desc">{{ act.description }}</p>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-dossier-box">
+                  <mat-icon>feed</mat-icon>
+                  <p>هیچ پروژه یا فعالیت پژوهشی ثبت نشده است.</p>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Supporting Documents Showcase Card -->
+          <div class="section-card">
+            <div class="card-header-styled">
+              <div class="header-icon docs">
+                <mat-icon>attachment</mat-icon>
+              </div>
+              <div class="header-titles">
+                <h2>مدارک، گواهینامه‌ها و فایل‌های پیوست</h2>
+                <span>اسناد آپلود شده توسط متقاضی جهت اعتبارسنجی</span>
+              </div>
+              <span class="count-pill">{{ allDocuments().length }} فایل</span>
+            </div>
+            <div class="card-content-styled">
+              @if (allDocuments().length > 0) {
+                <div class="documents-grid-layout">
+                  @for (doc of allDocuments(); track $index) {
+                    <div class="doc-file-card">
+                      <div
+                        class="doc-icon-wrap"
+                        [class.pdf-style]="isPdf(doc.mimeType, doc.originalName)"
+                      >
+                        <mat-icon>{{
+                          isPdf(doc.mimeType, doc.originalName) ? 'picture_as_pdf' : 'image'
+                        }}</mat-icon>
+                      </div>
+                      <div class="doc-info-wrap">
+                        <span class="doc-title" [title]="doc.originalName">{{
+                          doc.originalName
+                        }}</span>
+                        <span class="doc-sub">{{ formatFileSize(doc.size) }}</span>
+                      </div>
+                      <a
+                        [href]="doc.url"
+                        target="_blank"
+                        rel="noopener"
+                        class="btn-view-doc"
+                        matTooltip="مشاهده یا دانلود مدرک"
+                      >
+                        <mat-icon>open_in_new</mat-icon>
+                      </a>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-dossier-box">
+                  <mat-icon>file_present</mat-icon>
+                  <p>هیچ سند یا مدرک پیوستی ضمیمه نشده است.</p>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= Left Column: Identity & Review Audit History ================= -->
+        <div class="dossier-side-col">
+          <!-- Applicant Profile Card -->
+          <div class="side-card profile-card">
+            <div
+              class="profile-avatar-wrap"
+              [attr.data-theme]="getStatusTheme(application()!.status)"
+            >
+              @if (getAvatarUrl(application())) {
+                <img
+                  [src]="getAvatarUrl(application())!"
+                  [alt]="application()!.fullName"
+                  class="avatar-photo"
+                  appImageFallback
+                />
+              } @else {
+                <div class="avatar-fallback-icon">
+                  <mat-icon>person</mat-icon>
+                </div>
+              }
+            </div>
+
+            <h3 class="profile-name">{{ application()!.fullName }}</h3>
+            <span class="profile-role">متقاضی تدریس</span>
+
+            <div class="profile-divider"></div>
+
+            <div class="profile-meta-list">
+              <!-- Email -->
+              <div class="meta-row">
+                <div class="meta-icon-box">
+                  <mat-icon>mail</mat-icon>
+                </div>
+                <div class="meta-text">
+                  <span class="label">پست الکترونیکی</span>
+                  <a [href]="'mailto:' + application()!.email" class="val email-val" dir="ltr">
+                    {{ application()!.email }}
+                  </a>
+                </div>
+              </div>
+
+              <!-- Phone -->
+              @if (application()!.phone) {
+                <div class="meta-row">
+                  <div class="meta-icon-box">
+                    <mat-icon>phone</mat-icon>
+                  </div>
+                  <div class="meta-text">
+                    <span class="label">شماره تلفن همراه</span>
+                    <span class="val mono-val" dir="ltr">{{ application()!.phone }}</span>
+                  </div>
+                </div>
+              }
+
+              <!-- National ID -->
+              <div class="meta-row">
+                <div class="meta-icon-box">
+                  <mat-icon>badge</mat-icon>
+                </div>
+                <div class="meta-text">
+                  <span class="label">کد ملی</span>
+                  <span class="val mono-val" dir="ltr">{{ application()!.nationalId || '—' }}</span>
+                </div>
+              </div>
+
+              <!-- Birth Date -->
+              @if (application()!.dateOfBirth) {
+                <div class="meta-row">
+                  <div class="meta-icon-box">
+                    <mat-icon>cake</mat-icon>
+                  </div>
+                  <div class="meta-text">
+                    <span class="label">تاریخ تولد</span>
+                    <span class="val">{{ application()!.dateOfBirth | jalaliDate }}</span>
+                  </div>
+                </div>
+              }
+
+              <!-- Age -->
+              @if (applicantAge()) {
+                <div class="meta-row">
+                  <div class="meta-icon-box">
+                    <mat-icon>schedule</mat-icon>
+                  </div>
+                  <div class="meta-text">
+                    <span class="label">سن متقاضی</span>
+                    <span class="val">{{ applicantAge() }} سال</span>
+                  </div>
+                </div>
+              }
+
+              <!-- Gender -->
+              @if (application()!.gender) {
+                <div class="meta-row">
+                  <div class="meta-icon-box">
+                    <mat-icon>wc</mat-icon>
+                  </div>
+                  <div class="meta-text">
+                    <span class="label">جنسیت</span>
+                    <span class="val">{{ getGenderLabel(application()!.gender) }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Audit Review History Card -->
+          <div class="side-card history-card">
+            <div class="side-card-header">
+              <mat-icon>history</mat-icon>
+              <h3>تاریخچه بررسی و تصمیمات</h3>
+            </div>
+
+            @if (application()!.reviewHistory && application()!.reviewHistory.length > 0) {
+              <div class="audit-timeline">
+                @for (entry of application()!.reviewHistory; track $index) {
+                  <div class="audit-entry">
+                    <div class="audit-dot" [attr.data-theme]="getStatusTheme(entry.status)">
+                      <mat-icon>{{ getStatusIcon(entry.status) }}</mat-icon>
+                    </div>
+                    <div class="audit-bubble">
+                      <div class="audit-header">
+                        <span class="audit-status" [attr.data-theme]="getStatusTheme(entry.status)">
+                          {{ getStatusLabel(entry.status) }}
+                        </span>
+                        <span class="audit-date">{{ formatDateTime(entry.createdAt) }}</span>
+                      </div>
+                      <div class="audit-admin">
+                        <mat-icon>account_circle</mat-icon>
+                        <span>کارشناس بررسی: {{ entry.adminName || 'مدیر سیستم' }}</span>
+                      </div>
+                      @if (entry.comment) {
+                        <p class="audit-comment">{{ entry.comment }}</p>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-history-box">
+                <mat-icon>hourglass_empty</mat-icon>
+                <p>تاکنون هیچ بررسی یا تصمیمی بر روی این پرونده ثبت نشده است.</p>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================= Action Confirmation Modal ================= -->
+    @if (actionType(); as type) {
+      <div class="modal-overlay" (click)="closeActionModal()">
+        <div class="modal-container" [attr.data-action]="type" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div class="modal-title-group">
+              <div class="modal-icon">
+                @if (type === 'approve') {
+                  <mat-icon>verified</mat-icon>
+                } @else if (type === 'correction') {
+                  <mat-icon>build_circle</mat-icon>
+                } @else {
+                  <mat-icon>cancel</mat-icon>
+                }
+              </div>
+              <div>
+                <h3>
+                  @if (type === 'approve') {
+                    تایید نهایی و اعطای نقش مدرس
+                  } @else if (type === 'correction') {
+                    ارسال پرونده جهت اصلاح نواقص
+                  } @else {
+                    رد صلاحیت و درخواست تدریس
+                  }
+                </h3>
+                <p>متقاضی: {{ application()!.fullName }}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn-close-modal"
+              (click)="closeActionModal()"
+              [disabled]="isActionLoading()"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+
+          <div class="modal-body">
+            @if (type === 'approve') {
+              <div class="approve-confirmation-box">
+                <mat-icon>info</mat-icon>
+                <div>
+                  <h4>آیا از تایید این متقاضی اطمینان دارید؟</h4>
+                  <p>
+                    با تایید پرونده، نقش کاربری «{{ application()!.fullName }}» به
+                    <strong>مدرس</strong> تبدیل شده و قابلیت ایجاد، انتشار و فروش دوره‌های آموزشی
+                    برای ایشان فعال می‌گردد.
+                  </p>
+                </div>
+              </div>
+            } @else {
+              <div class="reason-form-group">
+                <label class="input-label">
+                  @if (type === 'correction') {
+                    موارد نیازمند اصلاح و تکمیل را شرح دهید: *
+                  } @else {
+                    دلیل رد درخواست تدریس را بنویسید: *
+                  }
+                </label>
+
+                <!-- Quick Presets -->
+                <div class="presets-container">
+                  <span class="presets-hint">پاسخ‌های متداول:</span>
+                  @for (
+                    preset of type === 'correction' ? correctionPresets : rejectPresets;
+                    track preset
+                  ) {
+                    <button type="button" class="preset-chip" (click)="applyPreset(preset)">
+                      <mat-icon>add</mat-icon>
+                      <span>{{ preset }}</span>
+                    </button>
+                  }
+                </div>
+
+                <textarea
+                  rows="4"
+                  class="feedback-input"
+                  [ngModel]="feedbackText()"
+                  (ngModelChange)="feedbackText.set($event); modalErrorMessage.set('')"
+                  [placeholder]="
+                    type === 'correction'
+                      ? 'توضیحات لازم در خصوص مدارک یا سوابقی که باید ویرایش شوند...'
+                      : 'دلایل رد درخواست را جهت اطلاع متقاضی ثبت کنید...'
+                  "
+                ></textarea>
+
+                @if (modalErrorMessage()) {
+                  <div class="modal-alert-error">
+                    <mat-icon>error_outline</mat-icon>
+                    <span>{{ modalErrorMessage() }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn-cancel"
+              (click)="closeActionModal()"
+              [disabled]="isActionLoading()"
+            >
+              انصراف
+            </button>
+
+            <button
+              type="button"
+              class="btn-confirm"
+              [attr.data-action]="type"
+              (click)="confirmAction()"
+              [disabled]="isActionLoading()"
+            >
+              @if (isActionLoading()) {
+                <mat-spinner diameter="18"></mat-spinner>
+                <span>در حال پردازش...</span>
+              } @else {
+                @if (type === 'approve') {
+                  <mat-icon>check_circle</mat-icon>
+                  <span>تایید و فعال‌سازی مدرس</span>
+                } @else if (type === 'correction') {
+                  <mat-icon>send</mat-icon>
+                  <span>ارسال برای متقاضی</span>
+                } @else {
+                  <mat-icon>cancel</mat-icon>
+                  <span>ثبت قطعی رد درخواست</span>
+                }
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

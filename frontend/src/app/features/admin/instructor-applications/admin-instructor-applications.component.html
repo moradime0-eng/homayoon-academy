@@ -1,0 +1,613 @@
+<div class="admin-page-wrapper" dir="rtl">
+  <div class="bg-decoration"></div>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <mat-icon>admin_panel_settings</mat-icon>
+        </div>
+        <div class="brand-text">
+          <h1>مدیریت درخواست‌های مدرسین</h1>
+          <p>بررسی مدارک، تایید صلاحیت علمی و مدیریت وضعیت متقاضیان تدریس</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn-refresh"
+          (click)="refreshAll()"
+          [disabled]="isLoading() || isLoadingStats()"
+          matTooltip="به‌روزرسانی لیست و آمار"
+        >
+          <mat-icon [class.spin]="isLoading() || isLoadingStats()">sync</mat-icon>
+          <span>به‌روزرسانی</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Interactive KPI Stats Section -->
+    @if (stats()) {
+      <section class="stats-grid">
+        <!-- Total -->
+        <div
+          class="stat-card total"
+          [class.active]="statusFilter() === ''"
+          (click)="filterByStatCard('')"
+          matTooltip="نمایش همه درخواست‌ها"
+        >
+          <div class="stat-icon">
+            <mat-icon>inventory_2</mat-icon>
+          </div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stats()!.total }}</span>
+            <span class="stat-label">کل درخواست‌ها</span>
+          </div>
+        </div>
+
+        <!-- Pending Review -->
+        <div
+          class="stat-card pending"
+          [class.active]="statusFilter() === 'PENDING_REVIEW'"
+          (click)="filterByStatCard('PENDING_REVIEW')"
+          matTooltip="فیلتر درخواست‌های در انتظار بررسی"
+        >
+          <div class="stat-icon">
+            <mat-icon>hourglass_top</mat-icon>
+          </div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stats()!.pending }}</span>
+            <span class="stat-label">در انتظار بررسی</span>
+          </div>
+          @if (stats()!.pending > 0) {
+            <span class="pulse-dot"></span>
+          }
+        </div>
+
+        <!-- Approved -->
+        <div
+          class="stat-card approved"
+          [class.active]="statusFilter() === 'APPROVED'"
+          (click)="filterByStatCard('APPROVED')"
+          matTooltip="فیلتر درخواست‌های تایید شده"
+        >
+          <div class="stat-icon">
+            <mat-icon>verified</mat-icon>
+          </div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stats()!.approved }}</span>
+            <span class="stat-label">تایید شده</span>
+          </div>
+        </div>
+
+        <!-- Requires Correction -->
+        <div
+          class="stat-card correction"
+          [class.active]="statusFilter() === 'REQUIRES_CORRECTION'"
+          (click)="filterByStatCard('REQUIRES_CORRECTION')"
+          matTooltip="فیلتر درخواست‌های نیازمند اصلاح"
+        >
+          <div class="stat-icon">
+            <mat-icon>build_circle</mat-icon>
+          </div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stats()!.requiresCorrection }}</span>
+            <span class="stat-label">نیاز به اصلاح</span>
+          </div>
+        </div>
+
+        <!-- Rejected -->
+        <div
+          class="stat-card rejected"
+          [class.active]="statusFilter() === 'REJECTED'"
+          (click)="filterByStatCard('REJECTED')"
+          matTooltip="فیلتر درخواست‌های رد شده"
+        >
+          <div class="stat-icon">
+            <mat-icon>cancel</mat-icon>
+          </div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stats()!.rejected }}</span>
+            <span class="stat-label">رد شده</span>
+          </div>
+        </div>
+
+        <!-- Draft -->
+        <div
+          class="stat-card draft"
+          [class.active]="statusFilter() === 'DRAFT'"
+          (click)="filterByStatCard('DRAFT')"
+          matTooltip="فیلتر پیش‌نویس‌ها"
+        >
+          <div class="stat-icon">
+            <mat-icon>edit_document</mat-icon>
+          </div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stats()!.draft }}</span>
+            <span class="stat-label">پیش‌نویس</span>
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- Filter & Search Bar -->
+    <section class="toolbar-card">
+      <div class="toolbar-top">
+        <!-- Search Box -->
+        <div class="search-box">
+          <mat-icon class="search-icon">search</mat-icon>
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchInput($event)"
+            placeholder="جستجو بر اساس نام متقاضی، ایمیل یا کد ملی..."
+            aria-label="جستجو"
+          />
+          @if (searchQuery()) {
+            <button
+              type="button"
+              class="clear-search-btn"
+              (click)="clearSearch()"
+              matTooltip="پاک کردن جستجو"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </div>
+
+        <!-- Quick Status Tabs -->
+        <div class="status-pills">
+          @for (option of statusOptions; track option.value) {
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="statusFilter() === option.value"
+              (click)="onStatusFilterChange(option.value)"
+            >
+              <mat-icon>{{ option.icon }}</mat-icon>
+              <span>{{ option.label }}</span>
+            </button>
+          }
+        </div>
+
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-clear-filters" (click)="clearFilters()">
+            <mat-icon>filter_alt_off</mat-icon>
+            <span>حذف فیلترها</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- Applications Table Card -->
+    <section class="table-section-card">
+      @if (isLoading()) {
+        <div class="loading-bar-wrap">
+          <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        </div>
+      }
+
+      @if (isLoading() && applications().length === 0) {
+        <div class="state-box">
+          <mat-spinner diameter="44"></mat-spinner>
+          <h3>در حال دریافت لیست درخواست‌ها...</h3>
+          <p>لطفاً چند لحظه صبر کنید</p>
+        </div>
+      } @else if (!isLoading() && applications().length === 0) {
+        <div class="state-box empty">
+          <div class="state-icon">
+            <mat-icon>folder_off</mat-icon>
+          </div>
+          <h3>درخواستی یافت نشد</h3>
+          <p>
+            @if (hasActiveFilters()) {
+              با فیلترها یا عبارت جستجوی فعلی هیچ درخواستی مطابقت ندارد.
+            } @else {
+              هنوز هیچ درخواست تدریسی در سیستم ثبت نشده است.
+            }
+          </p>
+          @if (hasActiveFilters()) {
+            <button mat-stroked-button color="primary" (click)="clearFilters()">
+              <mat-icon>refresh</mat-icon>
+              نمایش همه درخواست‌ها
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table
+            mat-table
+            [dataSource]="dataSource"
+            matSort
+            (matSortChange)="onSortChange($event)"
+            class="modern-table"
+          >
+            <!-- Applicant Column (Avatar + Name + ID) -->
+            <ng-container matColumnDef="applicant">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header="fullName">متقاضی</th>
+              <td mat-cell *matCellDef="let app">
+                <div class="applicant-cell">
+                  <div class="avatar-wrapper" [attr.data-theme]="getStatusTheme(app.status)">
+                    @if (getAvatarUrl(app)) {
+                      <img
+                        [src]="getAvatarUrl(app)!"
+                        [alt]="app.fullName"
+                        class="avatar-img"
+                        appImageFallback
+                      />
+                    } @else {
+                      <div class="avatar-placeholder">
+                        <mat-icon>person</mat-icon>
+                      </div>
+                    }
+                  </div>
+                  <div class="applicant-meta">
+                    <span class="applicant-name">{{ app.fullName || 'بدون نام' }}</span>
+                    <span class="applicant-id" dir="ltr">#{{ app._id.substring(0, 8) }}</span>
+                  </div>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Contact & Identity Column -->
+            <ng-container matColumnDef="contact">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header="email">
+                اطلاعات تماس و هویتی
+              </th>
+              <td mat-cell *matCellDef="let app">
+                <div class="contact-cell">
+                  <a
+                    [href]="'mailto:' + app.email"
+                    class="email-link"
+                    (click)="$event.stopPropagation()"
+                    dir="ltr"
+                  >
+                    <mat-icon>mail_outline</mat-icon>
+                    <span>{{ app.email }}</span>
+                  </a>
+                  <div class="sub-contact">
+                    @if (app.nationalId) {
+                      <span class="meta-badge" matTooltip="کد ملی">
+                        <mat-icon>badge</mat-icon>
+                        <span dir="ltr">{{ app.nationalId }}</span>
+                      </span>
+                    }
+                    @if (app.phone) {
+                      <span class="meta-badge" matTooltip="شماره تماس">
+                        <mat-icon>call</mat-icon>
+                        <span dir="ltr">{{ app.phone }}</span>
+                      </span>
+                    }
+                  </div>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Credentials Summary Column -->
+            <ng-container matColumnDef="credentials">
+              <th mat-header-cell *matHeaderCellDef>خلاصه رزومه</th>
+              <td mat-cell *matCellDef="let app">
+                <div class="credentials-badges">
+                  <span
+                    class="cred-pill"
+                    [class.has-items]="app.education?.length"
+                    matTooltip="سوابق تحصیلی"
+                  >
+                    <mat-icon>school</mat-icon>
+                    <span>{{ app.education?.length || 0 }}</span>
+                  </span>
+                  <span
+                    class="cred-pill"
+                    [class.has-items]="app.professionalExperience?.length"
+                    matTooltip="سوابق شغلی و حرفه‌ای"
+                  >
+                    <mat-icon>work_outline</mat-icon>
+                    <span>{{ app.professionalExperience?.length || 0 }}</span>
+                  </span>
+                  <span
+                    class="cred-pill"
+                    [class.has-items]="app.documents?.length"
+                    matTooltip="مدارک و فایل‌های پیوست"
+                  >
+                    <mat-icon>attach_file</mat-icon>
+                    <span>{{ app.documents?.length || 0 }}</span>
+                  </span>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Expertise Column -->
+            <ng-container matColumnDef="expertise">
+              <th mat-header-cell *matHeaderCellDef>حوزه‌های تخصصی</th>
+              <td mat-cell *matCellDef="let app">
+                @if (app.expertise && app.expertise.length > 0) {
+                  <div class="expertise-wrap" [matTooltip]="getExpertiseTooltip(app.expertise)">
+                    @for (skill of getVisibleExpertise(app.expertise); track skill) {
+                      <span class="skill-chip">{{ skill }}</span>
+                    }
+                    @if (getExtraExpertiseCount(app.expertise) > 0) {
+                      <span class="skill-more">+{{ getExtraExpertiseCount(app.expertise) }}</span>
+                    }
+                  </div>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+            </ng-container>
+
+            <!-- Status Column -->
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header="status">وضعیت</th>
+              <td mat-cell *matCellDef="let app">
+                <div class="status-pill" [attr.data-theme]="getStatusTheme(app.status)">
+                  <mat-icon>{{ getStatusIcon(app.status) }}</mat-icon>
+                  <span>{{ getStatusLabel(app.status) }}</span>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Submitted At Column -->
+            <ng-container matColumnDef="submittedAt">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header="submittedAt">تاریخ ثبت</th>
+              <td mat-cell *matCellDef="let app">
+                <div class="date-cell">
+                  <span class="date-main">{{ formatDate(app.submittedAt || app.createdAt) }}</span>
+                  <span class="date-sub">{{ formatTime(app.submittedAt || app.createdAt) }}</span>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Actions Column -->
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef class="actions-header">عملیات</th>
+              <td mat-cell *matCellDef="let app" (click)="$event.stopPropagation()">
+                <div class="actions-cell">
+                  @if (app.status === 'PENDING_REVIEW') {
+                    <button
+                      type="button"
+                      class="quick-btn approve"
+                      (click)="openActionModal('APPROVE', app, $event)"
+                      matTooltip="تایید درخواست"
+                    >
+                      <mat-icon>check</mat-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="quick-btn correction"
+                      (click)="openActionModal('CORRECTION', app, $event)"
+                      matTooltip="درخواست اصلاح"
+                    >
+                      <mat-icon>edit_note</mat-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="quick-btn reject"
+                      (click)="openActionModal('REJECT', app, $event)"
+                      matTooltip="رد درخواست"
+                    >
+                      <mat-icon>close</mat-icon>
+                    </button>
+                  }
+
+                  <button
+                    type="button"
+                    class="quick-btn view"
+                    (click)="viewDetails(app, $event)"
+                    matTooltip="مشاهده پرونده کامل"
+                  >
+                    <mat-icon>visibility</mat-icon>
+                  </button>
+
+                  <button
+                    mat-icon-button
+                    [matMenuTriggerFor]="rowMenu"
+                    class="menu-trigger"
+                    aria-label="منوی عملیات"
+                  >
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+
+                  <mat-menu #rowMenu="matMenu" xPosition="before">
+                    <button mat-menu-item (click)="viewDetails(app)">
+                      <mat-icon>open_in_new</mat-icon>
+                      <span>مشاهده کامل جزئیات و مدارک</span>
+                    </button>
+                    @if (app.status === 'PENDING_REVIEW') {
+                      <mat-divider></mat-divider>
+                      <button mat-menu-item (click)="openActionModal('APPROVE', app)">
+                        <mat-icon class="menu-icon-success">check_circle</mat-icon>
+                        <span>تایید نهایی و اعطای نقش مدرس</span>
+                      </button>
+                      <button mat-menu-item (click)="openActionModal('CORRECTION', app)">
+                        <mat-icon class="menu-icon-warning">build_circle</mat-icon>
+                        <span>ارسال برای اصلاح نواقص</span>
+                      </button>
+                      <button mat-menu-item (click)="openActionModal('REJECT', app)">
+                        <mat-icon class="menu-icon-danger">cancel</mat-icon>
+                        <span>رد درخواست</span>
+                      </button>
+                    }
+                  </mat-menu>
+                </div>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr
+              mat-row
+              *matRowDef="let row; columns: displayedColumns"
+              class="clickable-row"
+              (click)="viewDetails(row)"
+            ></tr>
+          </table>
+        </div>
+
+        <!-- Paginator -->
+        <div class="paginator-bar">
+          <div class="total-summary">
+            نمایش <strong>{{ applications().length }}</strong> مورد از مجموع
+            <strong>{{ totalApplications() }}</strong> درخواست
+          </div>
+          <mat-paginator
+            [length]="totalApplications()"
+            [pageSize]="pageSize()"
+            [pageSizeOptions]="[10, 20, 50, 100]"
+            [pageIndex]="currentPage() - 1"
+            (page)="onPageChange($event)"
+            showFirstLastButtons
+            aria-label="صفحه‌بندی درخواست‌ها"
+          >
+          </mat-paginator>
+        </div>
+      }
+    </section>
+  </main>
+
+  <!-- ==================== Custom Action Modal ==================== -->
+  @if (actionModal().isOpen && actionModal().application; as targetApp) {
+    <div class="modal-backdrop" (click)="closeActionModal()">
+      <div
+        class="modal-dialog"
+        [attr.data-type]="actionModal().type"
+        (click)="$event.stopPropagation()"
+      >
+        <!-- Modal Header -->
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <div class="modal-icon">
+              @if (actionModal().type === 'APPROVE') {
+                <mat-icon>verified</mat-icon>
+              } @else if (actionModal().type === 'CORRECTION') {
+                <mat-icon>build_circle</mat-icon>
+              } @else {
+                <mat-icon>cancel</mat-icon>
+              }
+            </div>
+            <div>
+              <h3>
+                @if (actionModal().type === 'APPROVE') {
+                  تایید صلاحیت و فعال‌سازی مدرس
+                } @else if (actionModal().type === 'CORRECTION') {
+                  ارسال درخواست اصلاح پرونده
+                } @else {
+                  رد درخواست تدریس
+                }
+              </h3>
+              <p>
+                متقاضی: <strong>{{ targetApp.fullName }}</strong> ({{ targetApp.email }})
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="modal-close"
+            (click)="closeActionModal()"
+            [disabled]="actionModal().isSubmitting"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="modal-body">
+          @if (actionModal().type === 'APPROVE') {
+            <div class="approve-notice">
+              <mat-icon>info</mat-icon>
+              <div>
+                <strong>آیا از تایید این درخواست اطمینان دارید؟</strong>
+                <p>
+                  با تایید این درخواست، نقش کاربری «{{ targetApp.fullName }}» به
+                  <strong>مدرس</strong> ارتقا یافته و دسترسی ایجاد و مدیریت دوره‌های آموزشی برای
+                  ایشان فعال خواهد شد.
+                </p>
+              </div>
+            </div>
+          } @else {
+            <div class="feedback-section">
+              <label class="feedback-label">
+                @if (actionModal().type === 'CORRECTION') {
+                  موارد نیازمند اصلاح را برای متقاضی بنویسید: *
+                } @else {
+                  دلیل رد درخواست را وارد نمایید: *
+                }
+              </label>
+
+              <!-- Quick Preset Chips -->
+              <div class="preset-chips">
+                <span class="preset-hint">پاسخ‌های آماده:</span>
+                @for (
+                  preset of actionModal().type === 'CORRECTION' ? correctionPresets : rejectPresets;
+                  track preset
+                ) {
+                  <button type="button" class="preset-chip" (click)="applyPresetReason(preset)">
+                    <mat-icon>add</mat-icon>
+                    <span>{{ preset }}</span>
+                  </button>
+                }
+              </div>
+
+              <textarea
+                rows="4"
+                class="feedback-textarea"
+                [ngModel]="actionModal().feedback"
+                (ngModelChange)="updateModalFeedback($event)"
+                [placeholder]="
+                  actionModal().type === 'CORRECTION'
+                    ? 'توضیح دهید کدام بخش از اطلاعات یا مدارک نیاز به ویرایش دارد...'
+                    : 'دلیل رد شدن درخواست را به صورت شفاف بنویسید...'
+                "
+              ></textarea>
+
+              @if (actionModal().errorMessage) {
+                <div class="modal-error">
+                  <mat-icon>error_outline</mat-icon>
+                  <span>{{ actionModal().errorMessage }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn-modal-cancel"
+            (click)="closeActionModal()"
+            [disabled]="actionModal().isSubmitting"
+          >
+            انصراف
+          </button>
+
+          <button
+            type="button"
+            class="btn-modal-confirm"
+            [attr.data-type]="actionModal().type"
+            (click)="confirmModalAction()"
+            [disabled]="actionModal().isSubmitting"
+          >
+            @if (actionModal().isSubmitting) {
+              <mat-spinner diameter="18"></mat-spinner>
+              <span>در حال ثبت...</span>
+            } @else {
+              @if (actionModal().type === 'APPROVE') {
+                <mat-icon>check_circle</mat-icon>
+                <span>تایید نهایی درخواست</span>
+              } @else if (actionModal().type === 'CORRECTION') {
+                <mat-icon>send</mat-icon>
+                <span>ارسال برای اصلاح</span>
+              } @else {
+                <mat-icon>cancel</mat-icon>
+                <span>ثبت رد درخواست</span>
+              }
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

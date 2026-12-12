@@ -1,0 +1,1456 @@
+<div class="app-page" dir="rtl">
+  <div class="app-shell">
+    <!-- ══════════ LOADING ══════════ -->
+    @if (isLoading()) {
+      <div class="loading-card">
+        <div class="spinner-wrapper">
+          <mat-spinner diameter="44"></mat-spinner>
+        </div>
+        <h3>در حال بارگذاری اطلاعات درخواست...</h3>
+        <p>لطفاً چند لحظه صبر کنید</p>
+      </div>
+    } @else {
+      <!-- ══════════ HEADER ══════════ -->
+      <header class="topbar">
+        <div class="topbar__main">
+          <div class="topbar__brand">
+            <span class="brand-badge"><mat-icon>school</mat-icon></span>
+            <div class="brand-text">
+              <h1>همکاری به عنوان مدرس در همایون</h1>
+              <p>اطلاعات تخصصی و سوابق خود را تکمیل کنید تا پس از تایید، پنل تدریس شما فعال شود.</p>
+            </div>
+          </div>
+          <div class="topbar__actions">
+            @if (application() && application()!.status !== 'NOT_APPLIED') {
+              <div
+                class="status-pill"
+                [ngClass]="'status-' + application()!.status.toLowerCase().replace('_', '-')"
+              >
+                <mat-icon>{{ getStatusIcon(application()!.status) }}</mat-icon>
+                <span>{{ getStatusLabel(application()!.status) }}</span>
+              </div>
+            }
+            <button
+              type="button"
+              mat-stroked-button
+              class="ghost-btn"
+              (click)="saveDraft()"
+              [disabled]="isSubmitting()"
+              matTooltip="ذخیره تغییرات تا این لحظه"
+            >
+              <mat-icon>cloud_done</mat-icon>
+              <span>ذخیره پیش‌نویس</span>
+            </button>
+          </div>
+        </div>
+        <div class="progress-strip">
+          <div class="progress-meta">
+            <span class="step-counter"
+              >گام {{ currentStep() + 1 }} از {{ steps.length }}:
+              <strong>{{ steps[currentStep()].label }}</strong></span
+            >
+            <span class="progress-percent">{{ progressPercentage() }}٪ تکمیل شده</span>
+          </div>
+          <div
+            class="progress-track"
+            role="progressbar"
+            [attr.aria-valuenow]="progressPercentage()"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <div class="progress-fill" [style.width.%]="progressPercentage()"></div>
+          </div>
+        </div>
+      </header>
+      <div class="layout">
+        <!-- ══════════ SIDE STEPPER ══════════ -->
+        <aside class="rail" aria-label="مراحل درخواست مدرس">
+          <p class="rail__caption">مراحل درخواست</p>
+          <ol class="rail__steps">
+            @for (step of steps; track step.label; let i = $index) {
+              <li
+                class="rail__step"
+                [class.is-active]="isStepActive(i)"
+                [class.is-done]="isStepCompleted(i)"
+                [class.is-locked]="!isStepCompleted(i) && i > currentStep()"
+              >
+                <button
+                  type="button"
+                  class="rail__btn"
+                  (click)="goToStep(i)"
+                  [disabled]="!isStepCompleted(i) && i > currentStep()"
+                  [attr.aria-current]="isStepActive(i) ? 'step' : null"
+                >
+                  <span class="rail__node">
+                    @if (isStepCompleted(i) && !isStepActive(i)) {
+                      <mat-icon>check</mat-icon>
+                    } @else {
+                      <mat-icon>{{ step.icon }}</mat-icon>
+                    }
+                  </span>
+                  <span class="rail__text">
+                    <span class="rail__title">{{ step.label }}</span>
+                    <span class="rail__sub">{{ step.subtitle }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ol>
+          <p class="rail__foot">
+            <mat-icon>lock</mat-icon>
+            <span>اطلاعات شما نزد همایون محرمانه می‌ماند.</span>
+          </p>
+        </aside>
+        <!-- ══════════ MAIN PANEL ══════════ -->
+        <main class="main-card">
+          <form [formGroup]="getCurrentFormGroup()" class="application-form" novalidate>
+            <!-- ==========================================
+                 STEP 0: PERSONAL INFORMATION
+                 ========================================== -->
+            @if (currentStep() === 0) {
+              <section class="step-section" aria-labelledby="personal-info-heading">
+                <div class="section-banner">
+                  <div class="banner-info">
+                    <span class="step-badge">گام اول • الزامی</span>
+                    <h2 id="personal-info-heading">اطلاعات هویتی و تصویر پروفایل</h2>
+                    <p>اطلاعات فردی شما برای احراز هویت و صدور گواهی مدرسین استفاده می‌شود.</p>
+                  </div>
+                </div>
+                <div class="personal-step-layout">
+                  <!-- Profile Photo Studio Card -->
+                  <div class="photo-studio-card" [class.has-photo]="profilePhotoPreview()">
+                    <label class="studio-title"
+                      >تصویر رسمی پروفایل <span class="req">*</span></label
+                    >
+                    <p class="studio-subtitle">
+                      این تصویر در صفحه عمومی پروفایل مدرس نمایش داده می‌شود.
+                    </p>
+                    <div class="avatar-dropzone" (click)="profilePhotoInput.click()">
+                      @if (profilePhotoPreview()) {
+                        <div class="avatar-preview-wrapper">
+                          <img
+                            [src]="profilePhotoPreview()"
+                            alt="پیش‌نمایش عکس پروفایل"
+                            appImageFallback
+                          />
+                          <div class="avatar-overlay">
+                            <mat-icon>photo_camera</mat-icon>
+                            <span>تغییر تصویر</span>
+                          </div>
+                        </div>
+                      } @else {
+                        <div class="avatar-empty-state">
+                          <div class="upload-icon-ring">
+                            <mat-icon>add_a_photo</mat-icon>
+                          </div>
+                          <span class="upload-cta">انتخاب عکس پروفایل</span>
+                          <span class="upload-formats">JPG, PNG, WebP (حداکثر ۵ مگابایت)</span>
+                        </div>
+                      }
+                      <input
+                        #profilePhotoInput
+                        type="file"
+                        id="profilePhotoInput"
+                        accept="image/jpeg,image/png,image/webp"
+                        (change)="onProfilePhotoSelected($event)"
+                        hidden
+                      />
+                    </div>
+                    @if (profilePhotoPreview()) {
+                      <div class="avatar-actions">
+                        <button
+                          type="button"
+                          mat-stroked-button
+                          color="primary"
+                          (click)="profilePhotoInput.click()"
+                        >
+                          <mat-icon>edit</mat-icon>
+                          ویرایش عکس
+                        </button>
+                        <button
+                          type="button"
+                          mat-icon-button
+                          color="warn"
+                          (click)="removeProfilePhoto($event)"
+                          matTooltip="حذف تصویر"
+                        >
+                          <mat-icon>delete_outline</mat-icon>
+                        </button>
+                      </div>
+                    }
+                    <ul class="photo-guidelines">
+                      <li>
+                        <mat-icon>check_circle_outline</mat-icon> تصویر تمام‌رخ، واضح و با نور مناسب
+                      </li>
+                      <li><mat-icon>check_circle_outline</mat-icon> پس‌زمینه ساده و پوشش رسمی</li>
+                    </ul>
+                  </div>
+                  <!-- Personal Info Fields -->
+                  <div class="personal-fields-grid">
+                    <div class="field-col full-span">
+                      <mat-form-field appearance="outline" class="w-100">
+                        <mat-label>نام و نام خانوادگی (به فارسی)</mat-label>
+                        <input
+                          matInput
+                          formControlName="fullName"
+                          placeholder="مثال: دکتر علی رضایی"
+                          dir="rtl"
+                        />
+                        <mat-icon matPrefix class="field-prefix-icon">person_outline</mat-icon>
+                        @if (
+                          personalInfoForm.get('fullName')?.hasError('required') &&
+                          personalInfoForm.get('fullName')?.touched
+                        ) {
+                          <mat-error>وارد کردن نام و نام خانوادگی الزامی است</mat-error>
+                        } @else if (personalInfoForm.get('fullName')?.hasError('minlength')) {
+                          <mat-error>نام باید حداقل ۳ کاراکتر باشد</mat-error>
+                        }
+                      </mat-form-field>
+                    </div>
+                    <div class="field-col full-span">
+                      <mat-form-field appearance="outline" class="w-100">
+                        <mat-label>ایمیل</mat-label>
+                        <input
+                          matInput
+                          type="email"
+                          formControlName="email"
+                          placeholder="example@email.com"
+                          dir="ltr"
+                          class="ltr-input"
+                        />
+                        <mat-icon matPrefix class="field-prefix-icon">mail_outline</mat-icon>
+                        @if (
+                          personalInfoForm.get('email')?.hasError('required') &&
+                          personalInfoForm.get('email')?.touched
+                        ) {
+                          <mat-error>وارد کردن ایمیل الزامی است</mat-error>
+                        } @else if (personalInfoForm.get('email')?.hasError('email')) {
+                          <mat-error>فرمت ایمیل وارد شده معتبر نیست</mat-error>
+                        }
+                      </mat-form-field>
+                    </div>
+                    <div class="field-col">
+                      <mat-form-field appearance="outline" class="w-100">
+                        <mat-label>کد ملی ۱۰ رقمی</mat-label>
+                        <input
+                          matInput
+                          formControlName="nationalId"
+                          placeholder="0012345678"
+                          maxlength="10"
+                          dir="ltr"
+                          class="ltr-input"
+                          (blur)="checkNationalId()"
+                        />
+                        <mat-icon matPrefix class="field-prefix-icon">badge</mat-icon>
+                        @if (checkingNationalId()) {
+                          <mat-progress-spinner
+                            matSuffix
+                            diameter="20"
+                            mode="indeterminate"
+                          ></mat-progress-spinner>
+                        } @else if (nationalIdValid() === true) {
+                          <mat-icon
+                            matSuffix
+                            class="status-icon valid"
+                            matTooltip="کد ملی معتبر است"
+                          >
+                            verified
+                          </mat-icon>
+                        } @else if (
+                          nationalIdValid() === false && personalInfoForm.get('nationalId')?.touched
+                        ) {
+                          <mat-icon
+                            matSuffix
+                            class="status-icon invalid"
+                            matTooltip="کد ملی نامعتبر است"
+                          >
+                            error_outline
+                          </mat-icon>
+                        }
+                        @if (
+                          personalInfoForm.get('nationalId')?.hasError('required') &&
+                          personalInfoForm.get('nationalId')?.touched
+                        ) {
+                          <mat-error>کد ملی الزامی است</mat-error>
+                        } @else if (personalInfoForm.get('nationalId')?.hasError('pattern')) {
+                          <mat-error>کد ملی باید دقیقاً ۱۰ رقم عددی باشد</mat-error>
+                        } @else if (nationalIdValid() === false) {
+                          <mat-error>کد ملی وارد شده معتبر نیست</mat-error>
+                        }
+                        <mat-hint>بدون خط تیره و فقط عدد وارد کنید</mat-hint>
+                      </mat-form-field>
+                    </div>
+                    <div class="field-col">
+                      <mat-form-field appearance="outline" class="w-100">
+                        <mat-label>جنسیت</mat-label>
+                        <mat-select formControlName="gender">
+                          @for (option of genderOptions; track option.value) {
+                            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                          }
+                        </mat-select>
+                        <mat-icon matPrefix class="field-prefix-icon">wc</mat-icon>
+                        @if (
+                          personalInfoForm.get('gender')?.hasError('required') &&
+                          personalInfoForm.get('gender')?.touched
+                        ) {
+                          <mat-error>انتخاب جنسیت الزامی است</mat-error>
+                        }
+                      </mat-form-field>
+                    </div>
+                    <div class="field-col full-span dob-row">
+                      <mat-form-field appearance="outline" class="dob-field">
+                        <mat-label>تاریخ تولد</mat-label>
+                        <input
+                          matInput
+                          [matDatepicker]="dobPicker"
+                          formControlName="dateOfBirth"
+                          placeholder="انتخاب از تقویم"
+                          readonly
+                          (click)="dobPicker.open()"
+                          [matDatepickerFilter]="dateFilter"
+                        />
+                        <mat-icon matPrefix class="field-prefix-icon">cake</mat-icon>
+                        <mat-datepicker-toggle matSuffix [for]="dobPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #dobPicker startView="multi-year"></mat-datepicker>
+                        @if (
+                          personalInfoForm.get('dateOfBirth')?.hasError('required') &&
+                          personalInfoForm.get('dateOfBirth')?.touched
+                        ) {
+                          <mat-error>انتخاب تاریخ تولد الزامی است</mat-error>
+                        }
+                        <mat-hint>بر روی فیلد یا آیکون تقویم کلیک کنید</mat-hint>
+                      </mat-form-field>
+                      @if (calculatedAge() !== null) {
+                        <div class="age-badge-card">
+                          <div class="age-icon">
+                            <mat-icon>event_available</mat-icon>
+                          </div>
+                          <div class="age-details">
+                            <span class="age-label">سن محاسبه‌شده</span>
+                            <strong class="age-number">{{ calculatedAge() }} سال</strong>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </section>
+            }
+            <!-- ==========================================
+                 STEP 1: EXPERTISE
+                 ========================================== -->
+            @if (currentStep() === 1) {
+              <section class="step-section" aria-labelledby="expertise-heading">
+                <div class="section-banner">
+                  <div class="banner-info">
+                    <span class="step-badge">گام دوم • الزامی</span>
+                    <h2 id="expertise-heading">تخصص‌ها و زمینه‌های تدریس</h2>
+                    <p>
+                      مهارت‌ها و موضوعاتی که قصد تدریس آن‌ها را دارید مشخص کنید (حداقل یک مورد
+                      الزامی است).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    mat-flat-button
+                    color="primary"
+                    (click)="addExpertise()"
+                    class="banner-action-btn"
+                  >
+                    <mat-icon>add</mat-icon>
+                    افزودن تخصص جدید
+                  </button>
+                </div>
+                <!-- Quick Suggestions Bar -->
+                <div class="suggestions-box">
+                  <span class="suggestions-label">
+                    <mat-icon>auto_awesome</mat-icon>
+                    پیشنهادهای سریع (با کلیک اضافه کنید):
+                  </span>
+                  <div class="suggestion-chips">
+                    @for (skill of suggestedExpertise; track skill) {
+                      <button
+                        type="button"
+                        class="skill-chip"
+                        [class.selected]="isSkillSelected(skill)"
+                        (click)="addSuggestedExpertise(skill)"
+                      >
+                        <mat-icon>{{ isSkillSelected(skill) ? 'check' : 'add' }}</mat-icon>
+                        <span>{{ skill }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+                <!-- Dynamic Expertise Controls -->
+                <div class="expertise-grid">
+                  @for (control of expertiseArray.controls; track $index; let i = $index) {
+                    <div class="expertise-item-card">
+                      <div class="expertise-index">{{ i + 1 }}</div>
+                      <mat-form-field
+                        appearance="outline"
+                        class="expertise-field"
+                        subscriptSizing="dynamic"
+                      >
+                        <mat-label>عنوان تخصص یا مهارت</mat-label>
+                        <input
+                          matInput
+                          class="expertise-input"
+                          [formControl]="asFormControl(control)"
+                          placeholder="مثال: برنامه‌نویسی پایتون، یادگیری ماشین، طراحی الگوریتم..."
+                          dir="rtl"
+                        />
+                      </mat-form-field>
+                      <button
+                        type="button"
+                        mat-icon-button
+                        color="warn"
+                        class="remove-item-btn"
+                        (click)="removeExpertise(i, $event)"
+                        [disabled]="expertiseArray.length === 1 && !control.value"
+                        matTooltip="حذف این تخصص"
+                      >
+                        <mat-icon>delete_outline</mat-icon>
+                      </button>
+                    </div>
+                  }
+                </div>
+                <div class="add-more-row">
+                  <button
+                    type="button"
+                    mat-stroked-button
+                    color="primary"
+                    (click)="addExpertise()"
+                    class="dashed-add-btn"
+                  >
+                    <mat-icon>add_circle_outline</mat-icon>
+                    <span>افزودن ردیف تخصص دیگر</span>
+                  </button>
+                </div>
+              </section>
+            }
+            <!-- ==========================================
+                 STEP 2: EDUCATION
+                 ========================================== -->
+            @if (currentStep() === 2) {
+              <section class="step-section" aria-labelledby="education-heading">
+                <div class="section-banner">
+                  <div class="banner-info">
+                    <span class="step-badge optional">گام سوم • اختیاری</span>
+                    <h2 id="education-heading">سوابق تحصیلی و دانشگاهی</h2>
+                    <p>
+                      مدارک تحصیلی و دوره‌های آکادمیک خود را وارد کنید تا اعتبار علمی پروفایل شما
+                      افزایش یابد.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    mat-flat-button
+                    color="primary"
+                    (click)="addEducation()"
+                    class="banner-action-btn"
+                  >
+                    <mat-icon>add</mat-icon>
+                    افزودن مدرک تحصیلی
+                  </button>
+                </div>
+                @if (educationArray.length > 0) {
+                  <mat-accordion class="records-accordion" multi>
+                    @for (group of educationArray.controls; track $index; let i = $index) {
+                      <mat-expansion-panel
+                        class="record-panel"
+                        [expanded]="i === educationArray.length - 1"
+                      >
+                        <mat-expansion-panel-header>
+                          <mat-panel-title>
+                            <div class="panel-badge-index">{{ i + 1 }}</div>
+                            <div class="panel-header-texts">
+                              <strong>
+                                {{ asFormGroup(group).get('degree')?.value || 'مدرک تحصیلی جدید' }}
+                                @if (asFormGroup(group).get('fieldOfStudy')?.value) {
+                                  <span>— {{ asFormGroup(group).get('fieldOfStudy')?.value }}</span>
+                                }
+                              </strong>
+                              <span class="panel-sub">
+                                {{
+                                  asFormGroup(group).get('institution')?.value ||
+                                    'نام دانشگاه یا موسسه وارد نشده'
+                                }}
+                              </span>
+                            </div>
+                          </mat-panel-title>
+                          <mat-panel-description>
+                            @if (asFormGroup(group).get('isCurrent')?.value) {
+                              <span class="current-pill">در حال تحصیل</span>
+                            }
+                            <button
+                              type="button"
+                              mat-icon-button
+                              color="warn"
+                              (click)="removeEducation(i, $event)"
+                              matTooltip="حذف این مدرک"
+                            >
+                              <mat-icon>delete_outline</mat-icon>
+                            </button>
+                          </mat-panel-description>
+                        </mat-expansion-panel-header>
+                        <div class="record-form-grid" [formGroup]="asFormGroup(group)">
+                          <mat-form-field appearance="outline">
+                            <mat-label>مقطع / مدرک تحصیلی *</mat-label>
+                            <input
+                              matInput
+                              formControlName="degree"
+                              placeholder="مثال: کارشناسی ارشد، دکتری تخصصی"
+                              dir="rtl"
+                            />
+                            <mat-icon matPrefix class="field-prefix-icon"
+                              >workspace_premium</mat-icon
+                            >
+                            @if (
+                              asFormGroup(group).get('degree')?.hasError('required') &&
+                              asFormGroup(group).get('degree')?.touched
+                            ) {
+                              <mat-error>مقطع تحصیلی الزامی است</mat-error>
+                            }
+                          </mat-form-field>
+                          <mat-form-field appearance="outline">
+                            <mat-label>رشته و گرایش تحصیلی *</mat-label>
+                            <input
+                              matInput
+                              formControlName="fieldOfStudy"
+                              placeholder="مثال: مهندسی کامپیوتر - هوش مصنوعی"
+                              dir="rtl"
+                            />
+                            <mat-icon matPrefix class="field-prefix-icon">menu_book</mat-icon>
+                            @if (
+                              asFormGroup(group).get('fieldOfStudy')?.hasError('required') &&
+                              asFormGroup(group).get('fieldOfStudy')?.touched
+                            ) {
+                              <mat-error>رشته تحصیلی الزامی است</mat-error>
+                            }
+                          </mat-form-field>
+                          <mat-form-field appearance="outline" class="full-span">
+                            <mat-label>نام دانشگاه یا موسسه آموزشی *</mat-label>
+                            <input
+                              matInput
+                              formControlName="institution"
+                              placeholder="مثال: دانشگاه صنعتی شریف"
+                              dir="rtl"
+                            />
+                            <mat-icon matPrefix class="field-prefix-icon">account_balance</mat-icon>
+                            @if (
+                              asFormGroup(group).get('institution')?.hasError('required') &&
+                              asFormGroup(group).get('institution')?.touched
+                            ) {
+                              <mat-error>نام دانشگاه یا موسسه الزامی است</mat-error>
+                            }
+                          </mat-form-field>
+                          <mat-form-field appearance="outline">
+                            <mat-label>تاریخ شروع *</mat-label>
+                            <input
+                              matInput
+                              [matDatepicker]="eduStartPicker"
+                              formControlName="startDate"
+                              readonly
+                              (click)="eduStartPicker.open()"
+                            />
+                            <mat-datepicker-toggle
+                              matSuffix
+                              [for]="eduStartPicker"
+                            ></mat-datepicker-toggle>
+                            <mat-datepicker #eduStartPicker startView="multi-year"></mat-datepicker>
+                            @if (
+                              asFormGroup(group).get('startDate')?.hasError('required') &&
+                              asFormGroup(group).get('startDate')?.touched
+                            ) {
+                              <mat-error>تاریخ شروع الزامی است</mat-error>
+                            }
+                          </mat-form-field>
+                          <mat-form-field appearance="outline">
+                            <mat-label>تاریخ فارغ‌التحصیلی</mat-label>
+                            <input
+                              matInput
+                              [matDatepicker]="eduEndPicker"
+                              formControlName="endDate"
+                              readonly
+                              (click)="eduEndPicker.open()"
+                            />
+                            <mat-datepicker-toggle
+                              matSuffix
+                              [for]="eduEndPicker"
+                            ></mat-datepicker-toggle>
+                            <mat-datepicker #eduEndPicker startView="multi-year"></mat-datepicker>
+                          </mat-form-field>
+                          <div class="checkbox-toggle-box full-span">
+                            <mat-checkbox formControlName="isCurrent" color="primary">
+                              هم‌اکنون در این مقطع مشغول به تحصیل هستم
+                            </mat-checkbox>
+                          </div>
+                          <mat-form-field appearance="outline" class="full-span">
+                            <mat-label
+                              >توضیحات تکمیلی (عنوان پایان‌نامه، معدل، دستاوردها)</mat-label
+                            >
+                            <textarea
+                              matInput
+                              formControlName="description"
+                              rows="3"
+                              placeholder="توضیحات اختیاری در مورد فعالیت‌های علمی این دوره..."
+                              dir="rtl"
+                            ></textarea>
+                          </mat-form-field>
+                        </div>
+                      </mat-expansion-panel>
+                    }
+                  </mat-accordion>
+                } @else {
+                  <div class="empty-records-card">
+                    <div class="empty-illustration">
+                      <mat-icon>school</mat-icon>
+                    </div>
+                    <h3>هنوز سابقه تحصیلی ثبت نکرده‌اید</h3>
+                    <p>
+                      افزودن سوابق تحصیلی اختیاری است اما تاثیر مثبتی در بررسی سریع‌تر درخواست شما
+                      دارد.
+                    </p>
+                    <button
+                      type="button"
+                      mat-stroked-button
+                      color="primary"
+                      (click)="addEducation()"
+                    >
+                      <mat-icon>add</mat-icon>
+                      افزودن اولین مدرک تحصیلی
+                    </button>
+                  </div>
+                }
+              </section>
+            }
+            <!-- ==========================================
+                 STEP 3: PROFESSIONAL EXPERIENCE
+                 ========================================== -->
+            @if (currentStep() === 3) {
+              <section class="step-section" aria-labelledby="professional-heading">
+                <div class="section-banner">
+                  <div class="banner-info">
+                    <span class="step-badge optional">گام چهارم • اختیاری</span>
+                    <h2 id="professional-heading">سوابق شغلی و حرفه‌ای</h2>
+                    <p>
+                      تجربیات کاری مرتبط با حوزه تدریس خود در شرکت‌ها، سازمان‌ها یا مراکز آموزشی را
+                      وارد کنید.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    mat-flat-button
+                    color="primary"
+                    (click)="addProfessionalExperience()"
+                    class="banner-action-btn"
+                  >
+                    <mat-icon>add</mat-icon>
+                    افزودن سابقه شغلی
+                  </button>
+                </div>
+                @if (professionalArray.length > 0) {
+                  <mat-accordion class="records-accordion" multi>
+                    @for (group of professionalArray.controls; track $index; let i = $index) {
+                      <mat-expansion-panel
+                        class="record-panel"
+                        [expanded]="i === professionalArray.length - 1"
+                      >
+                        <mat-expansion-panel-header>
+                          <mat-panel-title>
+                            <div class="panel-badge-index">{{ i + 1 }}</div>
+                            <div class="panel-header-texts">
+                              <strong>{{
+                                asFormGroup(group).get('position')?.value || 'سابقه شغلی جدید'
+                              }}</strong>
+                              <span class="panel-sub">
+                                {{
+                                  asFormGroup(group).get('organization')?.value ||
+                                    'نام شرکت یا سازمان وارد نشده'
+                                }}
+                              </span>
+                            </div>
+                          </mat-panel-title>
+                          <mat-panel-description>
+                            @if (asFormGroup(group).get('isCurrent')?.value) {
+                              <span class="current-pill">مشغول به کار</span>
+                            }
+                            <button
+                              type="button"
+                              mat-icon-button
+                              color="warn"
+                              (click)="removeProfessionalExperience(i, $event)"
+                              matTooltip="حذف این سابقه"
+                            >
+                              <mat-icon>delete_outline</mat-icon>
+                            </button>
+                          </mat-panel-description>
+                        </mat-expansion-panel-header>
+                        <div class="record-form-grid" [formGroup]="asFormGroup(group)">
+                          <mat-form-field appearance="outline">
+                            <mat-label>عنوان شغلی / سمت *</mat-label>
+                            <input
+                              matInput
+                              formControlName="position"
+                              placeholder="مثال: توسعه‌دهنده ارشد بک‌اند، مدیر فنی"
+                              dir="rtl"
+                            />
+                            <mat-icon matPrefix class="field-prefix-icon">badge</mat-icon>
+                            @if (
+                              asFormGroup(group).get('position')?.hasError('required') &&
+                              asFormGroup(group).get('position')?.touched
+                            ) {
+                              <mat-error>عنوان شغلی الزامی است</mat-error>
+                            }
+                          </mat-form-field>
+                          <mat-form-field appearance="outline">
+                            <mat-label>نام سازمان / شرکت / موسسه *</mat-label>
+                            <input
+                              matInput
+                              formControlName="organization"
+                              placeholder="مثال: شرکت فناوری اطلاعات پارس"
+                              dir="rtl"
+                            />
+                            <mat-icon matPrefix class="field-prefix-icon">business</mat-icon>
+                            @if (
+                              asFormGroup(group).get('organization')?.hasError('required') &&
+                              asFormGroup(group).get('organization')?.touched
+                            ) {
+                              <mat-error>نام سازمان الزامی است</mat-error>
+                            }
+                          </mat-form-field>
+                          <mat-form-field appearance="outline">
+                            <mat-label>تاریخ شروع همکاری *</mat-label>
+                            <input
+                              matInput
+                              [matDatepicker]="profStartPicker"
+                              formControlName="startDate"
+                              readonly
+                              (click)="profStartPicker.open()"
+                            />
+                            <mat-datepicker-toggle
+                              matSuffix
+                              [for]="profStartPicker"
+                            ></mat-datepicker-toggle>
+                            <mat-datepicker
+                              #profStartPicker
+                              startView="multi-year"
+                            ></mat-datepicker>
+                            @if (
+                              asFormGroup(group).get('startDate')?.hasError('required') &&
+                              asFormGroup(group).get('startDate')?.touched
+                            ) {
+                              <mat-error>تاریخ شروع الزامی است</mat-error>
+                            }
+                          </mat-form-field>
+                          <mat-form-field appearance="outline">
+                            <mat-label>تاریخ پایان همکاری</mat-label>
+                            <input
+                              matInput
+                              [matDatepicker]="profEndPicker"
+                              formControlName="endDate"
+                              readonly
+                              (click)="profEndPicker.open()"
+                            />
+                            <mat-datepicker-toggle
+                              matSuffix
+                              [for]="profEndPicker"
+                            ></mat-datepicker-toggle>
+                            <mat-datepicker #profEndPicker startView="multi-year"></mat-datepicker>
+                          </mat-form-field>
+                          <div class="checkbox-toggle-box full-span">
+                            <mat-checkbox formControlName="isCurrent" color="primary">
+                              هم‌اکنون در این سازمان مشغول به فعالیت هستم
+                            </mat-checkbox>
+                          </div>
+                          <mat-form-field appearance="outline" class="full-span">
+                            <mat-label>شرح وظایف و دستاوردهای کلیدی</mat-label>
+                            <textarea
+                              matInput
+                              formControlName="description"
+                              rows="3"
+                              placeholder="مهم‌ترین مسئولیت‌ها و دستاوردهای حرفه‌ای خود در این جایگاه را بنویسید..."
+                              dir="rtl"
+                            ></textarea>
+                          </mat-form-field>
+                        </div>
+                      </mat-expansion-panel>
+                    }
+                  </mat-accordion>
+                } @else {
+                  <div class="empty-records-card">
+                    <div class="empty-illustration">
+                      <mat-icon>work_outline</mat-icon>
+                    </div>
+                    <h3>هیچ سابقه شغلی ثبت نشده است</h3>
+                    <p>
+                      می‌توانید سوابق کاری و اجرایی خود را برای آشنایی بیشتر دانشجویان و داوران
+                      اضافه کنید.
+                    </p>
+                    <button
+                      type="button"
+                      mat-stroked-button
+                      color="primary"
+                      (click)="addProfessionalExperience()"
+                    >
+                      <mat-icon>add</mat-icon>
+                      افزودن اولین سابقه شغلی
+                    </button>
+                  </div>
+                }
+              </section>
+            }
+            <!-- ==========================================
+                 STEP 4: ACTIVITIES & ACHIEVEMENTS
+                 ========================================== -->
+            @if (currentStep() === 4) {
+              <section class="step-section" aria-labelledby="activities-heading">
+                <div class="section-banner">
+                  <div class="banner-info">
+                    <span class="step-badge optional">گام پنجم • اختیاری</span>
+                    <h2 id="activities-heading">فعالیت‌های برجسته، پژوهش‌ها و تالیفات</h2>
+                    <p>
+                      دوره‌هایی که قبلاً تدریس کرده‌اید، مقالات، کتاب‌ها یا پروژه‌های شاخص خود را
+                      معرفی کنید.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    mat-flat-button
+                    color="primary"
+                    (click)="addActivity()"
+                    class="banner-action-btn"
+                  >
+                    <mat-icon>add</mat-icon>
+                    افزودن فعالیت جدید
+                  </button>
+                </div>
+                @if (activitiesArray.length > 0) {
+                  <mat-accordion class="records-accordion" multi>
+                    @for (group of activitiesArray.controls; track $index; let i = $index) {
+                      <mat-expansion-panel
+                        class="record-panel"
+                        [expanded]="i === activitiesArray.length - 1"
+                      >
+                        <mat-expansion-panel-header>
+                          <mat-panel-title>
+                            <div class="panel-badge-index">{{ i + 1 }}</div>
+                            <div class="panel-header-texts">
+                              <strong>{{
+                                asFormGroup(group).get('title')?.value || 'فعالیت جدید'
+                              }}</strong>
+                              <span class="panel-sub">
+                                نوع فعالیت:
+                                {{ getActivityTypeLabel(asFormGroup(group).get('type')?.value) }}
+                              </span>
+                            </div>
+                          </mat-panel-title>
+                          <mat-panel-description>
+                            @if (asFormGroup(group).get('isCurrent')?.value) {
+                              <span class="current-pill">در حال انجام</span>
+                            }
+                            <button
+                              type="button"
+                              mat-icon-button
+                              color="warn"
+                              (click)="removeActivity(i, $event)"
+                              matTooltip="حذف این فعالیت"
+                            >
+                              <mat-icon>delete_outline</mat-icon>
+                            </button>
+                          </mat-panel-description>
+                        </mat-expansion-panel-header>
+                        <div class="record-form-grid" [formGroup]="asFormGroup(group)">
+                          <mat-form-field appearance="outline">
+                            <mat-label>عنوان فعالیت / پروژه / اثر *</mat-label>
+                            <input
+                              matInput
+                              formControlName="title"
+                              placeholder="مثال: تدریس بوت‌کمپ هوش مصنوعی، تالیف کتاب..."
+                              dir="rtl"
+                            />
+                            <mat-icon matPrefix class="field-prefix-icon">title</mat-icon>
+                            @if (
+                              asFormGroup(group).get('title')?.hasError('required') &&
+                              asFormGroup(group).get('title')?.touched
+                            ) {
+                              <mat-error>عنوان فعالیت الزامی است</mat-error>
+                            }
+                          </mat-form-field>
+                          <mat-form-field appearance="outline">
+                            <mat-label>دسته‌بندی فعالیت *</mat-label>
+                            <mat-select formControlName="type">
+                              @for (type of activityTypes; track type.value) {
+                                <mat-option [value]="type.value">{{ type.label }}</mat-option>
+                              }
+                            </mat-select>
+                            <mat-icon matPrefix class="field-prefix-icon">category</mat-icon>
+                          </mat-form-field>
+                          <mat-form-field appearance="outline">
+                            <mat-label>تاریخ شروع</mat-label>
+                            <input
+                              matInput
+                              [matDatepicker]="actStartPicker"
+                              formControlName="startDate"
+                              readonly
+                              (click)="actStartPicker.open()"
+                            />
+                            <mat-datepicker-toggle
+                              matSuffix
+                              [for]="actStartPicker"
+                            ></mat-datepicker-toggle>
+                            <mat-datepicker #actStartPicker startView="multi-year"></mat-datepicker>
+                          </mat-form-field>
+                          <mat-form-field appearance="outline">
+                            <mat-label>تاریخ پایان</mat-label>
+                            <input
+                              matInput
+                              [matDatepicker]="actEndPicker"
+                              formControlName="endDate"
+                              readonly
+                              (click)="actEndPicker.open()"
+                            />
+                            <mat-datepicker-toggle
+                              matSuffix
+                              [for]="actEndPicker"
+                            ></mat-datepicker-toggle>
+                            <mat-datepicker #actEndPicker startView="multi-year"></mat-datepicker>
+                          </mat-form-field>
+                          <div class="checkbox-toggle-box full-span">
+                            <mat-checkbox formControlName="isCurrent" color="primary">
+                              این فعالیت همچنان ادامه دارد
+                            </mat-checkbox>
+                          </div>
+                          <mat-form-field appearance="outline" class="full-span">
+                            <mat-label>توضیحات کامل فعالیت و دستاوردها *</mat-label>
+                            <textarea
+                              matInput
+                              formControlName="description"
+                              rows="4"
+                              placeholder="جزئیات فعالیت، نقش شما، لینک‌های مرتبط و نتایج حاصل شده را شرح دهید..."
+                              dir="rtl"
+                            ></textarea>
+                            @if (
+                              asFormGroup(group).get('description')?.hasError('required') &&
+                              asFormGroup(group).get('description')?.touched
+                            ) {
+                              <mat-error>توضیحات فعالیت الزامی است</mat-error>
+                            }
+                          </mat-form-field>
+                          <!-- Links Section -->
+                          <div class="links-section full-span">
+                            <div class="section-sub-header">
+                              <mat-icon>link</mat-icon>
+                              <span>لینک‌های مرتبط (اختیاری)</span>
+                            </div>
+                            <p class="section-hint">
+                              لینک‌های مربوط به این فعالیت را اضافه کنید (مثال: لینک مقاله، مخزن
+                              گیت‌هاب، صفحه پروژه، ویدیو و...)
+                            </p>
+                            <div class="links-list" formArrayName="links">
+                              @for (
+                                linkControl of getLinksArray(group).controls;
+                                track $index;
+                                let linkIndex = $index
+                              ) {
+                                <div class="link-input-row">
+                                  <mat-form-field appearance="outline" class="link-field">
+                                    <mat-label>لینک {{ linkIndex + 1 }}</mat-label>
+                                    <input
+                                      matInput
+                                      [formControl]="asFormControl(linkControl)"
+                                      placeholder="https://example.com"
+                                      dir="ltr"
+                                    />
+                                    <mat-icon matPrefix class="field-prefix-icon">link</mat-icon>
+                                    <button
+                                      type="button"
+                                      mat-icon-button
+                                      matSuffix
+                                      (click)="removeLink(group, linkIndex)"
+                                      matTooltip="حذف لینک"
+                                      color="warn"
+                                    >
+                                      <mat-icon>delete</mat-icon>
+                                    </button>
+                                  </mat-form-field>
+                                </div>
+                              }
+                              <button
+                                type="button"
+                                mat-stroked-button
+                                color="primary"
+                                class="add-link-btn"
+                                (click)="addLink(group)"
+                              >
+                                <mat-icon>add</mat-icon>
+                                افزودن لینک
+                              </button>
+                            </div>
+                          </div>
+                          <!-- Documents Section -->
+                          <div class="documents-section full-span">
+                            <div class="section-sub-header">
+                              <mat-icon>attach_file</mat-icon>
+                              <span>فایل‌های پیوست فعالیت (اختیاری)</span>
+                            </div>
+                            <p class="section-hint">
+                              فایل‌های مربوط به این فعالیت را آپلود کنید (مثال: PDF مقاله، اسلایدها،
+                              عکس پروژه، گواهی‌نامه و...)
+                            </p>
+                            <div
+                              class="activity-documents-dropzone"
+                              (click)="getActivityDocInput(group, $index).click()"
+                              (dragover)="onActivityDragOver($event, group)"
+                              (dragleave)="onActivityDragLeave($event, group)"
+                              (drop)="onActivityDrop($event, group)"
+                              [class.drag-over]="getActivityDragOver(group)"
+                            >
+                              <input
+                                #activityDocInput
+                                type="file"
+                                [id]="
+                                  'activityDocInput_' +
+                                  (asFormGroup(group).get('_id')?.value || 'new_' + $index)
+                                "
+                                accept=".jpg,.jpeg,.png,.webp,.pdf"
+                                multiple
+                                (change)="onActivityDocumentsSelected($event, group)"
+                                hidden
+                              />
+                              <div class="drop-icon-circle">
+                                <mat-icon>cloud_upload</mat-icon>
+                              </div>
+                              <h5>فایل‌ها را اینجا رها کنید یا برای انتخاب کلیک کنید</h5>
+                              <p>
+                                فرمت‌های مجاز: PDF, JPG, PNG, WebP (حداکثر ۱۰ مگابایت به ازای هر
+                                فایل)
+                              </p>
+                            </div>
+                            @if (getActivityDocuments(group).length > 0) {
+                              <div class="activity-files-grid">
+                                @for (
+                                  doc of getActivityDocuments(group);
+                                  track $index;
+                                  let docIndex = $index
+                                ) {
+                                  <div class="file-chip-card">
+                                    <div class="file-type-icon">
+                                      <mat-icon>{{ getDocumentIcon(doc.type || '') }}</mat-icon>
+                                    </div>
+                                    <div class="file-meta">
+                                      <span class="file-name">{{ doc.name }}</span>
+                                      <span class="file-size">{{ formatFileSize(doc.size) }}</span>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      mat-icon-button
+                                      color="warn"
+                                      (click)="removeActivityDocument(group, docIndex)"
+                                      matTooltip="حذف فایل"
+                                    >
+                                      <mat-icon>delete_outline</mat-icon>
+                                    </button>
+                                  </div>
+                                }
+                              </div>
+                            }
+                          </div>
+                        </div>
+                      </mat-expansion-panel>
+                    }
+                  </mat-accordion>
+                } @else {
+                  <div class="empty-records-card">
+                    <div class="empty-illustration">
+                      <mat-icon>workspace_premium</mat-icon>
+                    </div>
+                    <h3>هنوز فعالیتی ثبت نشده است</h3>
+                    <p>
+                      سابقه برگزاری کارگاه، تالیف مقاله یا پروژه‌های شاخص خود را در این بخش ثبت
+                      کنید.
+                    </p>
+                    <button
+                      type="button"
+                      mat-stroked-button
+                      color="primary"
+                      (click)="addActivity()"
+                    >
+                      <mat-icon>add</mat-icon>
+                      افزودن اولین فعالیت
+                    </button>
+                  </div>
+                }
+              </section>
+            }
+            <!-- ==========================================
+                 STEP 5: DOCUMENTS & FINAL REVIEW
+                 ========================================== -->
+            @if (currentStep() === 5) {
+              <section class="step-section" aria-labelledby="documents-heading">
+                <div class="section-banner">
+                  <div class="banner-info">
+                    <span class="step-badge">گام پایانی • بررسی و ارسال</span>
+                    <h2 id="documents-heading">مدارک پیوست و تایید نهایی درخواست</h2>
+                    <p>
+                      رزومه (CV)، گواهینامه‌های مهارتی یا مدارک تحصیلی خود را ضمیمه کرده و خلاصه
+                      اطلاعات را بررسی نمایید.
+                    </p>
+                  </div>
+                </div>
+                <!-- File Upload Dropzone -->
+                <div class="documents-upload-card">
+                  <div class="upload-header">
+                    <div>
+                      <h3>مدارک و مستندات پشتیبان (اختیاری)</h3>
+                      <p>
+                        آپلود رزومه PDF، مدارک دانشگاهی یا گواهینامه‌های معتبر به تسریع تایید کمک
+                        می‌کند.
+                      </p>
+                    </div>
+                    <div class="storage-meter">
+                      <div class="meter-labels">
+                        <span
+                          >حجم مصرفی: {{ formatFileSize(getTotalUploadSize()) }} از ۵۰ مگابایت</span
+                        >
+                        <span
+                          >{{
+                            (application()?.supportingDocuments?.length || 0) +
+                              supportingDocuments().length
+                          }}
+                          / {{ maxDocuments }} فایل</span
+                        >
+                      </div>
+                      <mat-progress-bar
+                        mode="determinate"
+                        [value]="getUploadSizePercentage()"
+                      ></mat-progress-bar>
+                    </div>
+                  </div>
+                  <div
+                    class="modern-drop-zone"
+                    (click)="docInput.click()"
+                    (dragover)="onDragOver($event)"
+                    (dragleave)="onDragLeave($event)"
+                    (drop)="onDrop($event)"
+                    [class.drag-over]="dragOver()"
+                  >
+                    <input
+                      #docInput
+                      type="file"
+                      id="docInput"
+                      accept=".jpg,.jpeg,.png,.webp,.pdf"
+                      multiple
+                      (change)="onSupportingDocumentsSelected($event)"
+                      hidden
+                    />
+                    <div class="drop-icon-circle">
+                      <mat-icon>cloud_upload</mat-icon>
+                    </div>
+                    <h4>فایل‌های خود را اینجا رها کنید یا برای انتخاب کلیک کنید</h4>
+                    <p>فرمت‌های مجاز: PDF, JPG, PNG, WebP (حداکثر ۱۰ مگابایت به ازای هر فایل)</p>
+                  </div>
+                  <!-- Previously Uploaded Server Documents -->
+                  @if (application()?.supportingDocuments?.length) {
+                    <div class="files-group">
+                      <h5 class="files-group-title">مدارک آپلود شده قبلی</h5>
+                      <div class="files-grid">
+                        @for (doc of application()!.supportingDocuments; track doc._id || $index) {
+                          <div class="file-chip-card uploaded">
+                            <div class="file-type-icon">
+                              <mat-icon>{{ getDocumentIcon(doc.mimeType || '') }}</mat-icon>
+                            </div>
+                            <div class="file-meta">
+                              <span class="file-name">{{
+                                doc.originalName || doc.filename || 'مدرک پیوست'
+                              }}</span>
+                              <span class="file-size"
+                                >{{ formatFileSize(doc.size || 0) }} • ذخیره شده</span
+                              >
+                            </div>
+                            <button
+                              type="button"
+                              mat-icon-button
+                              color="warn"
+                              (click)="removeUploadedServerDocument(doc._id)"
+                              matTooltip="حذف از سرور"
+                            >
+                              <mat-icon>delete_outline</mat-icon>
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                  <!-- Newly Selected Documents -->
+                  @if (supportingDocuments().length > 0) {
+                    <div class="files-group">
+                      <h5 class="files-group-title">
+                        فایل‌های آماده آپلود ({{ supportingDocuments().length }} مورد)
+                      </h5>
+                      <div class="files-grid">
+                        @for (file of supportingDocuments(); track $index; let i = $index) {
+                          <div class="file-chip-card pending">
+                            <div class="file-type-icon">
+                              <mat-icon>{{ getDocumentIcon(file.type) }}</mat-icon>
+                            </div>
+                            <div class="file-meta">
+                              <span class="file-name">{{ file.name }}</span>
+                              <span class="file-size"
+                                >{{ formatFileSize(file.size) }} • آماده ارسال</span
+                              >
+                            </div>
+                            <button
+                              type="button"
+                              mat-icon-button
+                              color="warn"
+                              (click)="removeSupportingDocument(i)"
+                              matTooltip="حذف فایل"
+                            >
+                              <mat-icon>close</mat-icon>
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+                <!-- Comprehensive Review Summary -->
+                <div class="review-summary-section">
+                  <div class="review-header">
+                    <mat-icon>fact_check</mat-icon>
+                    <div>
+                      <h3>خلاصه و بازبینی نهایی اطلاعات</h3>
+                      <p>پیش از ارسال نهایی، صحت اطلاعات وارد شده در هر بخش را بررسی فرمایید.</p>
+                    </div>
+                  </div>
+                  <div class="review-cards-grid">
+                    <div
+                      class="review-box"
+                      [class.incomplete]="!personalInfoForm.valid || !hasProfilePhoto()"
+                    >
+                      <div class="review-box-top">
+                        <div class="box-title">
+                          <mat-icon>person</mat-icon>
+                          <span>اطلاعات فردی</span>
+                        </div>
+                        <button type="button" mat-button color="primary" (click)="goToStep(0)">
+                          <mat-icon>edit</mat-icon>
+                          ویرایش
+                        </button>
+                      </div>
+                      <div class="review-kv-list">
+                        <div class="kv-row">
+                          <span>نام و نام خانوادگی:</span>
+                          <strong>{{
+                            personalInfoForm.get('fullName')?.value || 'تکمیل نشده'
+                          }}</strong>
+                        </div>
+                        <div class="kv-row">
+                          <span>ایمیل:</span>
+                          <strong class="ltr-text">{{
+                            personalInfoForm.get('email')?.value || '—'
+                          }}</strong>
+                        </div>
+                        <div class="kv-row">
+                          <span>کد ملی:</span>
+                          <strong class="ltr-text">{{
+                            personalInfoForm.get('nationalId')?.value || '—'
+                          }}</strong>
+                        </div>
+                        <div class="kv-row">
+                          <span>سن و جنسیت:</span>
+                          <strong>
+                            {{ calculatedAge() !== null ? calculatedAge() + ' سال' : '—' }} /
+                            {{ getGenderLabel(personalInfoForm.get('gender')?.value) }}
+                          </strong>
+                        </div>
+                        <div class="kv-row">
+                          <span>تصویر پروفایل:</span>
+                          <strong
+                            [class.text-success]="hasProfilePhoto()"
+                            [class.text-danger]="!hasProfilePhoto()"
+                          >
+                            {{ hasProfilePhoto() ? 'انتخاب شده ✓' : 'انتخاب نشده (الزامی)' }}
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      class="review-box"
+                      [class.incomplete]="!expertiseForm.valid || expertiseArray.length === 0"
+                    >
+                      <div class="review-box-top">
+                        <div class="box-title">
+                          <mat-icon>psychology</mat-icon>
+                          <span>تخصص‌ها ({{ expertiseArray.length }} مورد)</span>
+                        </div>
+                        <button type="button" mat-button color="primary" (click)="goToStep(1)">
+                          <mat-icon>edit</mat-icon>
+                          ویرایش
+                        </button>
+                      </div>
+                      <div class="review-tags-wrap">
+                        @for (exp of expertiseArray.value; track $index) {
+                          @if (exp?.trim()) {
+                            <span class="review-skill-tag">{{ exp }}</span>
+                          }
+                        }
+                        @if (expertiseArray.length === 0 || !expertiseArray.value[0]) {
+                          <span class="empty-tag-notice">هیچ تخصصی ثبت نشده است (الزامی)</span>
+                        }
+                      </div>
+                    </div>
+                    <div class="review-box full-span">
+                      <div class="review-box-top">
+                        <div class="box-title">
+                          <mat-icon>folder_special</mat-icon>
+                          <span>سوابق و مستندات ثبت شده</span>
+                        </div>
+                      </div>
+                      <div class="stats-overview-row">
+                        <div class="stat-pill" (click)="goToStep(2)">
+                          <mat-icon>school</mat-icon>
+                          <div class="stat-info">
+                            <strong>{{ educationArray.length }} مورد</strong>
+                            <span>سوابق تحصیلی</span>
+                          </div>
+                          <mat-icon class="edit-arrow">chevron_left</mat-icon>
+                        </div>
+                        <div class="stat-pill" (click)="goToStep(3)">
+                          <mat-icon>work</mat-icon>
+                          <div class="stat-info">
+                            <strong>{{ professionalArray.length }} مورد</strong>
+                            <span>سوابق شغلی</span>
+                          </div>
+                          <mat-icon class="edit-arrow">chevron_left</mat-icon>
+                        </div>
+                        <div class="stat-pill" (click)="goToStep(4)">
+                          <mat-icon>workspace_premium</mat-icon>
+                          <div class="stat-info">
+                            <strong>{{ activitiesArray.length }} مورد</strong>
+                            <span>فعالیت‌های شاخص</span>
+                          </div>
+                          <mat-icon class="edit-arrow">chevron_left</mat-icon>
+                        </div>
+                        <div class="stat-pill">
+                          <mat-icon>attach_file</mat-icon>
+                          <div class="stat-info">
+                            <strong
+                              >{{
+                                (application()?.supportingDocuments?.length || 0) +
+                                  supportingDocuments().length
+                              }}
+                              فایل</strong
+                            >
+                            <span>مدارک پیوست</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <!-- Final Submission Call-To-Action -->
+                <div class="final-submit-banner">
+                  <div class="submit-notice">
+                    <mat-icon>verified_user</mat-icon>
+                    <p>
+                      با ارسال این فرم، صحت اطلاعات وارد شده را تایید می‌کنم. نتیجه بررسی از طریق
+                      پیامک و پنل کاربری به اطلاع شما خواهد رسید.
+                    </p>
+                  </div>
+                  <div class="final-buttons">
+                    <button
+                      type="button"
+                      mat-stroked-button
+                      class="draft-btn-lg"
+                      (click)="saveDraft()"
+                      [disabled]="isSubmitting()"
+                    >
+                      <mat-icon>save</mat-icon>
+                      <span>ذخیره به عنوان پیش‌نویس</span>
+                    </button>
+                    @if (application() && canResubmit()) {
+                      <button
+                        type="button"
+                        mat-flat-button
+                        color="primary"
+                        class="submit-btn-lg"
+                        (click)="resubmitApplication()"
+                        [disabled]="isSubmitting() || !canSubmit()"
+                      >
+                        @if (isSubmitting()) {
+                          <mat-spinner diameter="22" color="accent"></mat-spinner>
+                          <span>در حال ارسال مجدد...</span>
+                        } @else {
+                          <mat-icon>send</mat-icon>
+                          <span>ارسال مجدد درخواست برای بررسی</span>
+                        }
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        mat-flat-button
+                        color="primary"
+                        class="submit-btn-lg"
+                        (click)="submitApplication()"
+                        [disabled]="isSubmitting() || !canSubmit()"
+                      >
+                        @if (isSubmitting()) {
+                          <mat-spinner diameter="22" color="accent"></mat-spinner>
+                          <span>در حال ثبت و ارسال...</span>
+                        } @else {
+                          <mat-icon>rocket_launch</mat-icon>
+                          <span>ثبت و ارسال نهایی درخواست</span>
+                        }
+                      </button>
+                    }
+                  </div>
+                </div>
+              </section>
+            }
+          </form>
+          <!-- Bottom Step Navigation Bar -->
+          <footer class="step-navigation-footer">
+            <button
+              type="button"
+              mat-stroked-button
+              class="nav-btn prev-btn"
+              (click)="prevStep()"
+              [disabled]="currentStep() === 0 || isSubmitting()"
+            >
+              <mat-icon>arrow_forward</mat-icon>
+              <span>مرحله قبل</span>
+            </button>
+            <div class="footer-step-dots">
+              @for (step of steps; track step.label; let i = $index) {
+                <span
+                  class="dot"
+                  [class.active]="isStepActive(i)"
+                  [class.completed]="isStepCompleted(i)"
+                ></span>
+              }
+            </div>
+            @if (currentStep() < 5) {
+              <button
+                type="button"
+                mat-flat-button
+                color="primary"
+                class="nav-btn next-btn"
+                (click)="nextStep()"
+                [disabled]="!canProceed() || isSubmitting()"
+              >
+                <span>مرحله بعد: {{ steps[currentStep() + 1].label }}</span>
+                <mat-icon>arrow_back</mat-icon>
+              </button>
+            } @else {
+              <div class="footer-end-spacer">
+                <span>گام پایانی</span>
+              </div>
+            }
+          </footer>
+        </main>
+      </div>
+    }
+  </div>
+</div>
