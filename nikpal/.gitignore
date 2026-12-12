@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+coverage/
+# CI-only npm cache directory (see .gitlab-ci.yml). Created by the runner in
+# the project root, so it must never be committed or shipped to a build context.
+.npm/
+.env
+.env.*
+!.env.example
+*.log
+backend/logs/
+.DS_Store
+.vscode/
+.idea/
+*.tsbuildinfo

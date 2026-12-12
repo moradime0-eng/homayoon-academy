@@ -1,0 +1,12 @@
+<button mat-icon-button [matMenuTriggerFor]="languageMenu" aria-label="تغییر زبان">
+  <mat-icon>language</mat-icon>
+  <span>{{ currentLanguage() === 'fa' ? 'فارسی' : 'EN' }}</span>
+</button>
+<mat-menu #languageMenu="matMenu">
+  <button mat-menu-item (click)="switchLanguage('fa')">
+    <span>{{ 'languages.persian' | translate }}</span>
+  </button>
+  <button mat-menu-item (click)="switchLanguage('en')">
+    <span>{{ 'languages.english' | translate }}</span>
+  </button>
+</mat-menu>

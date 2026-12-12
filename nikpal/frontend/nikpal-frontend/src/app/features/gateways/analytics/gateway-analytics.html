@@ -1,0 +1,57 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'gateway.analytics.eyebrow' | translate }}</p>
+      <h1>{{ 'gateway.analytics.title' | translate }}</h1>
+      <p class="subtitle">{{ 'gateway.analytics.subtitle' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button mat-stroked-button routerLink="/admin/gateways"><mat-icon>arrow_back</mat-icon> {{ 'gateway.analytics.back' | translate }}</button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <gateway-skeleton height="300px" />
+  } @else if (gateways().length === 0) {
+    <gateway-empty-state icon="insights" [title]="'gateway.analytics.emptyTitle' | translate" [description]="'gateway.analytics.emptyDesc' | translate" />
+  } @else {
+    <mat-form-field appearance="outline" class="gw-select">
+      <mat-label>{{ 'gateway.analytics.selectGateway' | translate }}</mat-label>
+      <mat-select [ngModel]="selectedId()" (ngModelChange)="select($event)">
+        @for (g of gateways(); track g._id) { <mat-option [value]="g._id">{{ g.displayName }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+
+    @if (analytics(); as a) {
+      <div class="analytics-grid">
+        <mat-card class="chart-card"><div class="chart-card__head"><h3>{{ 'gateway.analytics.revenue' | translate }}</h3></div><div class="chart-wrap"><mini-chart type="area" [data]="revenueSeries()" color="#00a86b" [label]="'gateway.analytics.revenue' | translate" /></div></mat-card>
+        <mat-card class="chart-card"><div class="chart-card__head"><h3>{{ 'gateway.analytics.transactions' | translate }}</h3></div><div class="chart-wrap"><mini-chart type="bar" [data]="txSeries()" color="#0284c7" [label]="'gateway.analytics.transactions' | translate" /></div></mat-card>
+        <mat-card class="chart-card"><div class="chart-card__head"><h3>{{ 'gateway.analytics.responseTime' | translate }}</h3></div><div class="chart-wrap"><mini-chart type="line" [data]="rtSeries()" color="#c026d3" [label]="'gateway.analytics.responseTime' | translate" /></div></mat-card>
+        <mat-card class="chart-card"><div class="chart-card__head"><h3>{{ 'gateway.analytics.peakHours' | translate }}</h3></div><div class="chart-wrap"><mini-chart type="bar" [data]="peakSeries()" color="#ea580c" [label]="'gateway.analytics.peakHours' | translate" /></div></mat-card>
+
+        <mat-card class="chart-card">
+          <div class="chart-card__head"><h3>{{ 'gateway.analytics.failureReasons' | translate }}</h3></div>
+          <ul class="reason-list">
+            @for (r of a.failureReasons; track r.reason) {
+              <li><span>{{ failureLabel(r.reason) }}</span><strong>{{ r.count | number }}</strong></li>
+            }
+          </ul>
+        </mat-card>
+
+        <mat-card class="chart-card">
+          <div class="chart-card__head"><h3>{{ 'gateway.analytics.providerComparison' | translate }}</h3></div>
+          <ul class="provider-list">
+            @for (p of a.providerComparison; track p.provider) {
+              <li>
+                <span class="pc-name">{{ providerLabel(p.provider) }}</span>
+                <div class="pc-bar"><span [style.width.%]="p.successRate"></span></div>
+                <span class="pc-val">{{ p.successRate | number:'1.1-1' }}%</span>
+                <small class="pc-vol">{{ p.volume | number }}</small>
+              </li>
+            }
+          </ul>
+        </mat-card>
+      </div>
+    }
+  }
+</section>

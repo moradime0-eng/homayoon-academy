@@ -1,0 +1,63 @@
+<section class="page">
+  @if (loading()) {
+    <gateway-skeleton height="120px" />
+    <gateway-skeleton height="360px" class="mt" />
+  } @else if (gateway(); as g) {
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">{{ 'gateway.settlement.eyebrow' | translate }}</p>
+        <h1>{{ g.displayName }}</h1>
+        <p class="subtitle">{{ 'gateway.settlement.subtitle' | translate }}</p>
+      </div>
+      <div class="header-actions">
+        <button mat-stroked-button [routerLink]="['/admin/gateways', g._id]"><mat-icon>arrow_back</mat-icon> {{ 'gateway.settlement.back' | translate }}</button>
+        <button mat-flat-button color="primary" (click)="save()"><mat-icon>save</mat-icon> {{ 'gateway.settlement.save' | translate }}</button>
+      </div>
+    </header>
+
+    <div class="settle-grid">
+      <mat-card class="settle-card">
+        <h3>{{ 'gateway.settlement.account' | translate }}</h3>
+        <mat-form-field appearance="outline" class="full"><mat-label>{{ 'gateway.settlement.settlementAccount' | translate }}</mat-label><input matInput dir="ltr" [(ngModel)]="config().settlementAccount" /></mat-form-field>
+        <div class="row-2">
+          <mat-form-field appearance="outline"><mat-label>{{ 'gateway.settlement.currency' | translate }}</mat-label>
+            <mat-select [(ngModel)]="config().currency"><mat-option value="IRR">IRR</mat-option><mat-option value="IRT">IRT</mat-option><mat-option value="USD">USD</mat-option></mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>{{ 'gateway.settlement.delay' | translate }}</mat-label><input matInput type="number" [(ngModel)]="config().settlementDelay" /></mat-form-field>
+        </div>
+      </mat-card>
+
+      <mat-card class="settle-card">
+        <h3>{{ 'gateway.settlement.fee' | translate }}</h3>
+        <mat-form-field appearance="outline" class="full"><mat-label>{{ 'gateway.settlement.feeModel' | translate }}</mat-label>
+          <mat-select [(ngModel)]="config().feeModel">
+            <mat-option value="flat">{{ 'gateway.fee.flat' | translate }}</mat-option>
+            <mat-option value="percent">{{ 'gateway.fee.percent' | translate }}</mat-option>
+            <mat-option value="percent_plus_flat">{{ 'gateway.fee.percent_plus_flat' | translate }}</mat-option>
+            <mat-option value="tiered">{{ 'gateway.fee.tiered' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <div class="row-2">
+          <mat-form-field appearance="outline"><mat-label>{{ 'gateway.settlement.feePercent' | translate }}</mat-label><input matInput type="number" [(ngModel)]="config().feePercent" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>{{ 'gateway.settlement.feeFlat' | translate }}</mat-label><input matInput type="number" [(ngModel)]="config().feeFlat" /></mat-form-field>
+        </div>
+      </mat-card>
+
+      <mat-card class="settle-card">
+        <h3>{{ 'gateway.settlement.schedule' | translate }}</h3>
+        <mat-form-field appearance="outline" class="full"><mat-label>{{ 'gateway.settlement.settleSchedule' | translate }}</mat-label>
+          <mat-select [(ngModel)]="config().settleSchedule">
+            <mat-option value="daily">{{ 'gateway.settlement.daily' | translate }}</mat-option>
+            <mat-option value="weekly">{{ 'gateway.settlement.weekly' | translate }}</mat-option>
+            <mat-option value="monthly">{{ 'gateway.settlement.monthly' | translate }}</mat-option>
+            <mat-option value="instant">{{ 'gateway.settlement.instant' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <div class="toggle-row">
+          <span>{{ 'gateway.settlement.autoSettle' | translate }}</span>
+          <mat-slide-toggle [(ngModel)]="config().autoSettle" [attr.aria-label]="'gateway.settlement.autoSettle' | translate" />
+        </div>
+      </mat-card>
+    </div>
+  }
+</section>

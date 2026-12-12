@@ -1,0 +1,16 @@
+export const env = {
+  nodeEnv: process.env.NODE_ENV || 'development',
+  port: Number(process.env.PORT || 3000),
+  mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/nikpal',
+  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:4200',
+  jwtAccessSecret: process.env.JWT_ACCESS_SECRET || 'dev-access-secret-change-me',
+  jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret-change-me',
+  accessTokenExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
+  refreshTokenExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+  refreshCookieName: process.env.REFRESH_COOKIE_NAME || 'nikpal_refresh_token',
+  secureCookies: process.env.SECURE_COOKIES === 'true',
+  enableTotp: process.env.ENABLE_TOTP === 'true',
+  maxFailedLogins: Number(process.env.MAX_FAILED_LOGINS || 5),
+  accountLockMinutes: Number(process.env.ACCOUNT_LOCK_MINUTES || 15),
+  passwordResetMinutes: Number(process.env.PASSWORD_RESET_MINUTES || 15),
+};

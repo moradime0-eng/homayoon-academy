@@ -1,0 +1,941 @@
+<section
+  class="page"
+  *ngIf="!loading() && gateway(); else loadingTpl"
+>
+  @let g = gateway()!;
+
+  <header class="detail-header">
+    <div class="header-left">
+      <button
+        mat-icon-button
+        routerLink="/admin/gateways"
+        [attr.aria-label]="'gateway.details.back' | translate"
+      >
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+
+      <div
+        class="avatar"
+        [style.background]="avatarColor(g.displayName)"
+      >
+        {{ g.displayName.charAt(0).toUpperCase() }}
+      </div>
+
+      <div>
+        <p class="eyebrow">
+          {{ 'gateway.details.eyebrow' | translate }}
+        </p>
+
+        <h1>{{ g.displayName }}</h1>
+
+        <p class="code">
+          {{ g.gatewayId }} ·
+          <provider-chip [code]="g.providerCode" />
+        </p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <gateway-status-chip
+        [status]="g.status"
+        [label]="'gateway.status.' + g.status | translate"
+      />
+
+      <health-badge
+        [status]="g.healthStatus"
+        [label]="'gateway.health.' + g.healthStatus | translate"
+      />
+
+      <button
+        mat-stroked-button
+        [routerLink]="['/admin/gateways', g._id, 'edit']"
+      >
+        <mat-icon>edit</mat-icon>
+        {{ 'gateway.details.edit' | translate }}
+      </button>
+
+      <button
+        mat-icon-button
+        [matMenuTriggerFor]="moreMenu"
+        [attr.aria-label]="'common.actions' | translate"
+      >
+        <mat-icon>more_vert</mat-icon>
+      </button>
+
+      <mat-menu #moreMenu="matMenu">
+        <button
+          mat-menu-item
+          (click)="toggleStatus()"
+        >
+          <mat-icon>swap_horiz</mat-icon>
+          {{ 'gateway.details.toggleStatus' | translate }}
+        </button>
+
+        <button
+          mat-menu-item
+          (click)="confirmDelete()"
+        >
+          <mat-icon color="warn">delete</mat-icon>
+          {{ 'gateway.details.delete' | translate }}
+        </button>
+      </mat-menu>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <nav
+    class="tabs"
+    role="tablist"
+  >
+    @for (tab of tabs; track tab) {
+      <button
+        class="tab"
+        role="tab"
+        [class.active]="activeTab() === tab"
+        [attr.aria-selected]="activeTab() === tab"
+        (click)="setTab(tab)"
+      >
+        <mat-icon>{{ tabIcon(tab) }}</mat-icon>
+
+        <span>
+          {{ 'gateway.details.tab.' + tab | translate }}
+        </span>
+      </button>
+    }
+  </nav>
+
+  <div class="tab-content">
+
+    <!-- OVERVIEW -->
+    @if (activeTab() === 'overview') {
+      <div class="overview-grid">
+
+        <mat-card class="info-card">
+          <h3>
+            {{ 'gateway.details.identity' | translate }}
+          </h3>
+
+          <div class="info-grid">
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.gatewayId' | translate }}
+              </label>
+              <span>{{ g.gatewayId }}</span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.name' | translate }}
+              </label>
+              <span>{{ g.name }}</span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.type' | translate }}
+              </label>
+              <span>
+                {{ 'gateway.type.' + g.type | translate }}
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.environment' | translate }}
+              </label>
+              <span>
+                {{ 'gateway.environment.' + g.environment | translate }}
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.priority' | translate }}
+              </label>
+              <span>{{ g.priority }}</span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.weight' | translate }}
+              </label>
+              <span>{{ g.weight }}</span>
+            </div>
+          </div>
+        </mat-card>
+
+        <mat-card class="info-card">
+          <h3>
+            {{ 'gateway.details.performance' | translate }}
+          </h3>
+
+          <div class="info-grid">
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.successRate' | translate }}
+              </label>
+              <span>
+                {{ g.successRate | number:'1.1-1' }}%
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.failureRate' | translate }}
+              </label>
+              <span>
+                {{ g.failureRate | number:'1.1-1' }}%
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.avgResponse' | translate }}
+              </label>
+              <span>
+                {{ g.avgResponseTime | number:'1.0-0' }}ms
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.timeout' | translate }}
+              </label>
+              <span>
+                {{ g.timeout | number }}ms
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.terminals' | translate }}
+              </label>
+              <span>{{ g.terminalCount }}</span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.routingStrategy' | translate }}
+              </label>
+              <span>
+                {{ 'gateway.routing.strategy.' + g.routingStrategy | translate }}
+              </span>
+            </div>
+          </div>
+        </mat-card>
+
+        <mat-card class="info-card">
+          <h3>
+            {{ 'gateway.details.limits' | translate }}
+          </h3>
+
+          <div class="info-grid">
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.dailyLimit' | translate }}
+              </label>
+              <span>{{ g.dailyLimit | number }}</span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.monthlyLimit' | translate }}
+              </label>
+              <span>{{ g.monthlyLimit | number }}</span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.maxTx' | translate }}
+              </label>
+              <span>{{ g.maxTransaction | number }}</span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.minTx' | translate }}
+              </label>
+              <span>{{ g.minTransaction | number }}</span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.feeModel' | translate }}
+              </label>
+              <span>
+                {{ 'gateway.fee.' + g.feeModel | translate }}
+              </span>
+            </div>
+
+            @if (g.feePercentage > 0) {
+              <div class="info-item">
+                <label>درصد کارمزد</label>
+                <span>{{ g.feePercentage }}%</span>
+              </div>
+            }
+            @if (g.feeFixed > 0) {
+              <div class="info-item">
+                <label>کارمزد ثابت</label>
+                <span>{{ g.feeFixed | number }} {{ 'common.rial' | translate }}</span>
+              </div>
+            }
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.settlementDelay' | translate }}
+              </label>
+              <span>{{ g.settlementDelay }}h</span>
+            </div>
+          </div>
+        </mat-card>
+
+        <mat-card class="info-card">
+          <h3>
+            {{ 'gateway.details.methods' | translate }}
+          </h3>
+
+          <mat-chip-set>
+            @for (m of g.supportedMethods; track m) {
+              <mat-chip>
+                {{ 'gateway.method.' + m | translate }}
+              </mat-chip>
+            }
+          </mat-chip-set>
+
+          <h3 class="mt">
+            {{ 'gateway.details.currencies' | translate }}
+          </h3>
+
+          <mat-chip-set>
+            @for (c of g.supportedCurrencies; track c) {
+              <mat-chip>{{ c }}</mat-chip>
+            }
+          </mat-chip-set>
+        </mat-card>
+
+      </div>
+    }
+
+    <!-- CONFIGURATION -->
+    @if (activeTab() === 'configuration') {
+      <div class="overview-grid">
+
+        <mat-card class="info-card settings-card">
+          <h3>
+            <mat-icon>tune</mat-icon>
+            {{ 'gateway.details.gatewaySettings' | translate }}
+          </h3>
+
+          <div class="mode-toggle-row">
+            <div class="mode-info">
+              <span class="mode-label">
+                {{ 'gateway.details.operationMode' | translate }}
+              </span>
+
+              <span
+                class="mode-desc"
+                [class.sandbox]="g.environment === 'sandbox'"
+              >
+                {{ 'gateway.environment.' + g.environment | translate }}
+              </span>
+            </div>
+
+            <button
+              mat-stroked-button
+              (click)="toggleMode()"
+              [color]="g.environment === 'sandbox' ? 'warn' : 'primary'"
+            >
+              <mat-icon>
+                {{
+                  g.environment === 'sandbox'
+                    ? 'science'
+                    : 'rocket_launch'
+                }}
+              </mat-icon>
+
+              {{
+                (
+                  g.environment === 'sandbox'
+                    ? 'gateway.details.convertToProduction'
+                    : 'gateway.details.convertToSandbox'
+                ) | translate
+              }}
+            </button>
+          </div>
+
+          <div class="test-connection-row">
+            <button
+              mat-flat-button
+              color="primary"
+              (click)="testConnection()"
+              [disabled]="testing()"
+            >
+              @if (testing()) {
+                <mat-spinner diameter="18"></mat-spinner>
+              } @else {
+                <mat-icon>wifi_tethering</mat-icon>
+              }
+
+              {{ 'gateway.details.testConnection' | translate }}
+            </button>
+
+            @if (testResult()) {
+              <div
+                class="test-result"
+                [class.success]="testResult()!.success"
+                [class.failed]="!testResult()!.success"
+              >
+                <mat-icon>
+                  {{
+                    testResult()!.success
+                      ? 'check_circle'
+                      : 'error'
+                  }}
+                </mat-icon>
+
+                <span>
+                  {{ testResult()!.message }}
+                </span>
+
+                @if (testResult()!.details) {
+                  <small>
+                    · {{ testResult()!.details.provider }}
+                    · {{ testResult()!.details.driver }}
+                    · {{ testResult()!.details.mode }}
+                  </small>
+                }
+              </div>
+            }
+          </div>
+        </mat-card>
+
+        <mat-card class="info-card">
+          <h3>
+            {{ 'gateway.details.endpoints' | translate }}
+          </h3>
+
+          <div class="info-grid">
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.apiEndpoint' | translate }}
+              </label>
+              <span
+                dir="ltr"
+                class="mono"
+              >
+                {{ g.apiEndpoint }}
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.verifyEndpoint' | translate }}
+              </label>
+              <span
+                dir="ltr"
+                class="mono"
+              >
+                {{ g.verifyEndpoint }}
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.refundEndpoint' | translate }}
+              </label>
+              <span
+                dir="ltr"
+                class="mono"
+              >
+                {{ g.refundEndpoint }}
+              </span>
+            </div>
+          </div>
+        </mat-card>
+
+        <mat-card class="info-card">
+          <h3>
+            {{ 'gateway.details.accounts' | translate }}
+          </h3>
+
+          <div class="info-grid">
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.settlementAccount' | translate }}
+              </label>
+              <span
+                dir="ltr"
+                class="mono"
+              >
+                {{ g.settlementAccount }}
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.merchantAccount' | translate }}
+              </label>
+              <span
+                dir="ltr"
+                class="mono"
+              >
+                {{ g.merchantAccount }}
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.merchantAssignment' | translate }}
+              </label>
+              <span>{{ g.merchantAssignment.length }}</span>
+            </div>
+          </div>
+        </mat-card>
+
+        <mat-card class="info-card">
+          <h3>
+            {{ 'gateway.details.timestamps' | translate }}
+          </h3>
+
+          <div class="info-grid">
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.created' | translate }}
+              </label>
+              <span>
+                {{ g.createdAt | smartDate:'medium' }}
+              </span>
+            </div>
+
+            <div class="info-item">
+              <label>
+                {{ 'gateway.details.updated' | translate }}
+              </label>
+              <span>
+                {{ g.updatedAt | smartDate:'medium' }}
+              </span>
+            </div>
+          </div>
+
+          @if (g.notes) {
+            <h3 class="mt">
+              {{ 'gateway.details.notes' | translate }}
+            </h3>
+
+            <p class="notes-text">
+              {{ g.notes }}
+            </p>
+          }
+        </mat-card>
+
+      </div>
+    }
+
+    <!-- TERMINALS -->
+    @if (activeTab() === 'terminals') {
+      <gateway-terminal-manager
+        [gatewayId]="g._id"
+        [providerCode]="g.providerCode"
+        [terminals]="terminals()"
+        (changed)="loadTerminals()"
+      />
+    }
+
+    <!-- ROUTING -->
+    @if (activeTab() === 'routing') {
+      <mat-card class="info-card">
+        <h3>
+          {{ 'gateway.details.routingRules' | translate }}
+        </h3>
+
+        @if (routingRules().length === 0) {
+          <p class="empty-text">
+            {{ 'gateway.details.noRouting' | translate }}
+          </p>
+        } @else {
+          <ul class="rule-list">
+            @for (r of routingRules(); track r._id) {
+              <li class="rule-item">
+                <div class="rule-main">
+                  <strong>{{ r.name }}</strong>
+
+                  <span class="rule-strategy">
+                    {{ 'gateway.routing.strategy.' + r.strategy | translate }}
+                  </span>
+
+                  @if (!r.enabled) {
+                    <span class="rule-off">
+                      {{ 'gateway.details.disabled' | translate }}
+                    </span>
+                  }
+                </div>
+
+                <small>
+                  {{ r.gatewayIds.length }}
+                  {{ 'gateway.details.gatewaysInRule' | translate }}
+                  ·
+                  {{ 'gateway.details.priority' | translate }}:
+                  {{ r.priority }}
+                </small>
+              </li>
+            }
+          </ul>
+        }
+
+        <a
+          mat-stroked-button
+          color="primary"
+          routerLink="/admin/gateways/routing"
+          class="mt"
+        >
+          <mat-icon>open_in_new</mat-icon>
+          {{ 'gateway.details.openRouting' | translate }}
+        </a>
+      </mat-card>
+    }
+
+    <!-- SETTLEMENT -->
+    @if (activeTab() === 'settlement') {
+      <mat-card class="info-card">
+        <h3>
+          {{ 'gateway.details.settlementConfig' | translate }}
+        </h3>
+
+        <div class="info-grid">
+          <div class="info-item">
+            <label>
+              {{ 'gateway.details.settlementAccount' | translate }}
+            </label>
+            <span
+              dir="ltr"
+              class="mono"
+            >
+              {{ g.settlementAccount }}
+            </span>
+          </div>
+
+          <div class="info-item">
+            <label>
+              {{ 'gateway.details.settlementDelay' | translate }}
+            </label>
+            <span>{{ g.settlementDelay }}h</span>
+          </div>
+
+          <div class="info-item">
+            <label>
+              {{ 'gateway.details.feeModel' | translate }}
+            </label>
+            <span>
+              {{ 'gateway.fee.' + g.feeModel | translate }}
+            </span>
+          </div>
+
+          @if (g.feePercentage > 0) {
+            <div class="info-item">
+              <label>درصد کارمزد</label>
+              <span>{{ g.feePercentage }}%</span>
+            </div>
+          }
+          @if (g.feeFixed > 0) {
+            <div class="info-item">
+              <label>کارمزد ثابت</label>
+              <span>{{ g.feeFixed | number }} {{ 'common.rial' | translate }}</span>
+            </div>
+          }
+        </div>
+
+        <a
+          mat-stroked-button
+          color="primary"
+          [routerLink]="[
+            '/admin/gateways',
+            g._id,
+            'settlement'
+          ]"
+          class="mt"
+        >
+          <mat-icon>tune</mat-icon>
+          {{ 'gateway.details.manageSettlement' | translate }}
+        </a>
+      </mat-card>
+    }
+
+    <!-- HEALTH -->
+    @if (activeTab() === 'health') {
+      @if (health(); as h) {
+        <div class="overview-grid">
+
+          <mat-card class="info-card">
+            <h3>
+              {{ 'gateway.details.healthStatus' | translate }}
+            </h3>
+
+            <div class="info-grid">
+              <div class="info-item">
+                <label>
+                  {{ 'gateway.health.api' | translate }}
+                </label>
+
+                <health-badge
+                  [status]="h.apiStatus"
+                  [label]="'gateway.health.' + h.apiStatus | translate"
+                />
+              </div>
+
+              <div class="info-item">
+                <label>
+                  {{ 'gateway.health.verify' | translate }}
+                </label>
+
+                <health-badge
+                  [status]="h.verifyStatus"
+                  [label]="'gateway.health.' + h.verifyStatus | translate"
+                />
+              </div>
+
+              <div class="info-item">
+                <label>
+                  {{ 'gateway.health.settlement' | translate }}
+                </label>
+
+                <health-badge
+                  [status]="h.settlementStatus"
+                  [label]="'gateway.health.' + h.settlementStatus | translate"
+                />
+              </div>
+
+              <div class="info-item">
+                <label>
+                  {{ 'gateway.details.lastPing' | translate }}
+                </label>
+
+                <span>
+                  {{ h.lastPing | smartDate:'HH:mm' }}
+                </span>
+              </div>
+
+              <div class="info-item">
+                <label>
+                  {{ 'gateway.details.responseTime' | translate }}
+                </label>
+
+                <span>
+                  {{ h.responseTime | number:'1.0-0' }}ms
+                </span>
+              </div>
+
+              <div class="info-item">
+                <label>
+                  {{ 'gateway.details.uptime' | translate }}
+                </label>
+
+                <span>
+                  {{ h.uptime | number:'1.1-1' }}%
+                </span>
+              </div>
+            </div>
+          </mat-card>
+
+          <mat-card class="info-card">
+            <h3>
+              {{ 'gateway.details.errorRate' | translate }}
+            </h3>
+
+            <div class="big-stat">
+              <span class="big-stat__val danger">
+                {{ h.errorRate | number:'1.1-1' }}%
+              </span>
+            </div>
+
+            <h3 class="mt">
+              {{ 'gateway.details.successRate' | translate }}
+            </h3>
+
+            <div class="big-stat">
+              <span class="big-stat__val ok">
+                {{ h.successRate | number:'1.1-1' }}%
+              </span>
+            </div>
+          </mat-card>
+
+        </div>
+      } @else {
+        <gateway-skeleton height="200px" />
+      }
+    }
+
+    <!-- LOGS -->
+    @if (activeTab() === 'logs') {
+      @if (logs().length === 0) {
+        <mat-card class="info-card">
+          <p class="empty-text">
+            {{ 'gateway.details.emptyLogs' | translate }}
+          </p>
+        </mat-card>
+      } @else {
+        <mat-card class="info-card logs-card">
+          <ul class="log-list">
+            @for (l of logs(); track l._id) {
+              <li
+                class="log-item"
+                [class]="'lvl--' + l.level"
+              >
+                <span class="log-level">
+                  {{ 'gateway.details.logLevel.' + l.level | translate }}
+                </span>
+
+                <span class="log-time">
+                  {{ l.at | smartDate:'HH:mm' }}
+                </span>
+
+                <span class="log-msg">
+                  {{ l.message }}
+                </span>
+              </li>
+            }
+          </ul>
+        </mat-card>
+      }
+    }
+
+    <!-- ANALYTICS -->
+    @if (activeTab() === 'analytics') {
+      @if (analytics(); as a) {
+        <div class="grid-2">
+
+          <mat-card class="chart-card">
+            <div class="chart-card__head">
+              <h3>
+                {{ 'gateway.analytics.revenue' | translate }}
+              </h3>
+            </div>
+
+            <div class="chart-wrap">
+              <mini-chart
+                type="area"
+                [data]="revenueSeries()"
+                color="#00a86b"
+                [label]="'gateway.analytics.revenue' | translate"
+              />
+            </div>
+          </mat-card>
+
+          <mat-card class="chart-card">
+            <div class="chart-card__head">
+              <h3>
+                {{ 'gateway.analytics.transactions' | translate }}
+              </h3>
+            </div>
+
+            <div class="chart-wrap">
+              <mini-chart
+                type="bar"
+                [data]="txSeries()"
+                color="#0284c7"
+                [label]="'gateway.analytics.transactions' | translate"
+              />
+            </div>
+          </mat-card>
+
+          <mat-card class="chart-card">
+            <div class="chart-card__head">
+              <h3>
+                {{ 'gateway.analytics.responseTime' | translate }}
+              </h3>
+            </div>
+
+            <div class="chart-wrap">
+              <mini-chart
+                type="line"
+                [data]="rtSeries()"
+                color="#c026d3"
+                [label]="'gateway.analytics.responseTime' | translate"
+              />
+            </div>
+          </mat-card>
+
+          <mat-card class="chart-card">
+            <div class="chart-card__head">
+              <h3>
+                {{ 'gateway.analytics.failureReasons' | translate }}
+              </h3>
+            </div>
+
+            <ul class="reason-list">
+              @for (r of a.failureReasons; track r.reason) {
+                <li>
+                  <span>
+                    {{
+                      'gateway.analytics.failureReason.' + r.reason
+                        | translate
+                    }}
+                  </span>
+
+                  <strong>
+                    {{ r.count | number }}
+                  </strong>
+                </li>
+              }
+            </ul>
+          </mat-card>
+
+        </div>
+      } @else {
+        <gateway-skeleton height="240px" />
+      }
+    }
+
+    <!-- NOTES -->
+    @if (activeTab() === 'notes') {
+      <gateway-notes-panel
+        [gatewayId]="g._id"
+        [notes]="notes()"
+        (changed)="loadNotes()"
+      />
+    }
+
+    <!-- AUDIT -->
+    @if (activeTab() === 'audit') {
+      @if (timeline().length === 0) {
+        <mat-card class="info-card">
+          <p class="empty-text">
+            {{ 'gateway.details.emptyTimeline' | translate }}
+          </p>
+        </mat-card>
+      } @else {
+        <mat-card class="info-card">
+          <ul class="timeline">
+            @for (t of timeline(); track $index) {
+              <li class="timeline-item">
+                <span class="timeline-dot"></span>
+
+                <div>
+                  <strong>{{ t.title }}</strong>
+
+                  <small>
+                    {{ t.at | smartDate:'medium' }}
+                    ·
+                    {{ t.actor }}
+                  </small>
+                </div>
+              </li>
+            }
+          </ul>
+        </mat-card>
+      }
+    }
+
+  </div>
+</section>
+
+<ng-template #loadingTpl>
+  <section class="page">
+    <gateway-skeleton height="120px" />
+
+    <div class="overview-grid mt">
+      <gateway-skeleton height="200px" />
+      <gateway-skeleton height="200px" />
+      <gateway-skeleton height="200px" />
+    </div>
+  </section>
+</ng-template>

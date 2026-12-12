@@ -1,0 +1,50 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'gateway.health.eyebrow' | translate }}</p>
+      <h1>{{ 'gateway.health.title' | translate }}</h1>
+      <p class="subtitle">{{ 'gateway.health.subtitle' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button mat-stroked-button routerLink="/admin/gateways"><mat-icon>arrow_back</mat-icon> {{ 'gateway.health.back' | translate }}</button>
+      <button mat-stroked-button (click)="load()"><mat-icon>refresh</mat-icon> {{ 'common.refresh' | translate }}</button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="health-grid">
+      @for (_ of [1,2,3,4,5,6]; track $index) { <gateway-skeleton height="180px" /> }
+    </div>
+  } @else if (gateways().length === 0) {
+    <gateway-empty-state icon="monitor_heart" [title]="'gateway.health.emptyTitle' | translate" [description]="'gateway.health.emptyDesc' | translate" />
+  } @else {
+    <div class="health-grid">
+      @for (g of gateways(); track g._id) {
+        <mat-card class="health-card" [routerLink]="['/admin/gateways', g._id, 'health']">
+          <div class="health-card__head">
+            <div class="hc-id">
+              <strong>{{ g.displayName }}</strong>
+              <provider-chip [code]="g.providerCode" />
+            </div>
+            <gateway-status-chip [status]="g.status" [label]="'gateway.status.' + g.status | translate" />
+          </div>
+          @if (health(g._id); as h) {
+            <div class="health-card__stats">
+              <div class="hs"><span>{{ 'gateway.health.api' | translate }}</span><health-badge [status]="h.apiStatus" [label]="'gateway.health.' + h.apiStatus | translate" /></div>
+              <div class="hs"><span>{{ 'gateway.health.verify' | translate }}</span><health-badge [status]="h.verifyStatus" [label]="'gateway.health.' + h.verifyStatus | translate" /></div>
+              <div class="hs"><span>{{ 'gateway.health.settlement' | translate }}</span><health-badge [status]="h.settlementStatus" [label]="'gateway.health.' + h.settlementStatus | translate" /></div>
+            </div>
+            <div class="health-card__metrics">
+              <div><small>{{ 'gateway.health.responseTime' | translate }}</small><strong>{{ h.responseTime | number:'1.0-0' }}ms</strong></div>
+              <div><small>{{ 'gateway.health.errorRate' | translate }}</small><strong>{{ h.errorRate | number:'1.1-1' }}%</strong></div>
+              <div><small>{{ 'gateway.health.uptime' | translate }}</small><strong>{{ h.uptime | number:'1.1-1' }}%</strong></div>
+              <div><small>{{ 'gateway.health.lastPing' | translate }}</small><strong>{{ h.lastPing | smartDate:'HH:mm' }}</strong></div>
+            </div>
+          } @else {
+            <p class="loading-text">{{ 'gateway.health.checking' | translate }}</p>
+          }
+        </mat-card>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,115 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'gateway.dashboard.eyebrow' | translate }}</p>
+      <h1>{{ 'gateway.dashboard.title' | translate }}</h1>
+      <p class="subtitle">{{ 'gateway.dashboard.subtitle' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button mat-stroked-button (click)="load()">
+        <mat-icon>refresh</mat-icon> {{ 'common.refresh' | translate }}
+      </button>
+      <a mat-flat-button color="primary" routerLink="/admin/gateways">
+        <mat-icon>list</mat-icon> {{ 'gateway.dashboard.viewAll' | translate }}
+      </a>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="stats-row">
+      @for (_ of [1,2,3,4,5,6,7,8]; track $index) {
+        <gateway-skeleton height="104px" />
+      }
+    </div>
+    <div class="grid-2">
+      <gateway-skeleton height="280px" />
+      <gateway-skeleton height="280px" />
+    </div>
+  } @else if (summary(); as s) {
+    <!-- Stat cards -->
+    <div class="stats-row">
+      <gateway-stat-card icon="lan" [value]="s.totalGateways | number" [label]="'gateway.dashboard.totalGateways' | translate" iconBg="#ecfdf5" iconColor="#00a86b" />
+      <gateway-stat-card icon="check_circle" [value]="s.online | number" [label]="'gateway.dashboard.online' | translate" iconBg="#dcfce7" iconColor="#16a34a" />
+      <gateway-stat-card icon="cancel" [value]="s.offline | number" [label]="'gateway.dashboard.offline' | translate" iconBg="#fee2e2" iconColor="#dc2626" />
+      <gateway-stat-card icon="build" [value]="s.maintenance | number" [label]="'gateway.dashboard.maintenance' | translate" iconBg="#fef3c7" iconColor="#d97706" />
+      <gateway-stat-card icon="receipt_long" [value]="s.transactionsToday | number" [label]="'gateway.dashboard.transactionsToday' | translate" iconBg="#e0f2fe" iconColor="#0284c7" />
+      <gateway-stat-card icon="percent" [value]="(s.successRate | number:'1.1-1') + '%'" [label]="'gateway.dashboard.successRate' | translate" iconBg="#ede9fe" iconColor="#7c3aed" />
+      <gateway-stat-card icon="speed" [value]="s.avgResponseTime | number:'1.0-0'" [label]="'gateway.dashboard.avgResponse' | translate" iconBg="#fae8ff" iconColor="#c026d3" />
+      <gateway-stat-card icon="payments" [value]="(s.revenue | number:'1.0-0')" [label]="'gateway.dashboard.revenue' | translate" iconBg="#ffedd5" iconColor="#ea580c" />
+    </div>
+
+    <!-- Charts -->
+    <div class="grid-2">
+      <mat-card class="chart-card">
+        <div class="chart-card__head">
+          <h3>{{ 'gateway.dashboard.transactions' | translate }}</h3>
+          <span class="chip-soft">{{ 'gateway.dashboard.last24h' | translate }}</span>
+        </div>
+        <div class="chart-wrap"><mini-chart type="area" [data]="transactionsSeries()" color="#00a86b" [label]="'gateway.dashboard.transactions' | translate" /></div>
+      </mat-card>
+
+      <mat-card class="chart-card">
+        <div class="chart-card__head">
+          <h3>{{ 'gateway.dashboard.gatewayDistribution' | translate }}</h3>
+        </div>
+        <div class="dist-list">
+          @for (d of s.distribution; track d.provider) {
+            <div class="dist-row">
+              <span class="dist-name">{{ d.provider }}</span>
+              <div class="dist-bar"><span [style.width.%]="(d.count / s.totalGateways) * 100"></span></div>
+              <span class="dist-count">{{ d.count }}</span>
+            </div>
+          }
+        </div>
+      </mat-card>
+
+      <mat-card class="chart-card">
+        <div class="chart-card__head">
+          <h3>{{ 'gateway.dashboard.responseTime' | translate }}</h3>
+        </div>
+        <div class="chart-wrap"><mini-chart type="line" [data]="responseTimeSeries()" color="#c026d3" [label]="'gateway.dashboard.responseTime' | translate" /></div>
+      </mat-card>
+
+      <mat-card class="chart-card">
+        <div class="chart-card__head">
+          <h3>{{ 'gateway.dashboard.failures' | translate }}</h3>
+        </div>
+        <div class="chart-wrap"><mini-chart type="bar" [data]="failuresSeries()" color="#dc2626" [label]="'gateway.dashboard.failures' | translate" /></div>
+      </mat-card>
+
+      <mat-card class="chart-card">
+        <div class="chart-card__head">
+          <h3>{{ 'gateway.dashboard.successRate' | translate }}</h3>
+        </div>
+        <div class="chart-wrap"><mini-chart type="area" [data]="successRateSeries()" color="#7c3aed" [label]="'gateway.dashboard.successRate' | translate" /></div>
+      </mat-card>
+
+      <mat-card class="chart-card alerts-card">
+        <div class="chart-card__head">
+          <h3>{{ 'gateway.dashboard.recentAlerts' | translate }}</h3>
+          <span class="chip-soft">{{ s.recentAlerts.length }}</span>
+        </div>
+        @if (s.recentAlerts.length === 0) {
+          <gateway-empty-state icon="notifications_none" [title]="'gateway.dashboard.noAlerts' | translate" [description]="''" />
+        } @else {
+          <ul class="alert-list">
+            @for (a of s.recentAlerts; track a._id) {
+              <li class="alert-item" [class]="'sev--' + a.severity">
+                <mat-icon>{{ a.severity === 'critical' ? 'error' : (a.severity === 'warning' ? 'warning' : 'info') }}</mat-icon>
+                <div class="alert-body">
+                  <p class="alert-msg">{{ a.message }}</p>
+                  <small class="alert-meta">{{ a.gatewayId }} · {{ a.at | date:'HH:mm' }}</small>
+                </div>
+                <span class="alert-sev">{{ 'gateway.alerts.' + a.severity | translate }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </mat-card>
+    </div>
+  } @else {
+    <gateway-empty-state icon="lan" [title]="'gateway.dashboard.loadError' | translate" [description]="''">
+      <button mat-flat-button color="primary" (click)="load()">{{ 'common.refresh' | translate }}</button>
+    </gateway-empty-state>
+  }
+</section>

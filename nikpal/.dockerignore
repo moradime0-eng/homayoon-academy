@@ -1,0 +1,88 @@
+# --------------------------------------------------------------------------
+# Build context is the REPOSITORY ROOT.
+#
+# Everything here is either re-created inside the image (node_modules, dist) or
+# irrelevant to running the server. Keeping the context small matters most for
+# this repo: it holds two separate node_modules trees, and shipping the host's
+# copies both slows builds down and risks baking host-specific native binaries
+# (argon2) into the image.
+# --------------------------------------------------------------------------
+
+# Dependencies & build output (installed/created inside the image)
+**/node_modules
+**/dist
+**/build
+**/out-tsc
+**/coverage
+**/*.tsbuildinfo
+
+# Runtime state — mounted as volumes in production, never baked in
+**/logs
+**/uploads
+**/*.log
+**/npm-debug.log*
+**/yarn-error.log*
+**/.pnpm-debug.log*
+
+# Environment / secrets — never bake these into an image
+**/.env
+**/.env.*
+**/secrets
+**/*.pem
+**/*.key
+
+# Tests & tooling config (not needed to run the server)
+**/jest.config.js
+**/*.test.ts
+**/*.spec.ts
+
+# Docs, local notes & reverse-engineering scratch (not runtime input).
+#
+# These are anchored with a leading `/` so they match the top-level
+# directories ONLY. An unanchored `**/docs` also swallows
+# frontend/nikpal-frontend/src/app/features/docs/, which is a real Angular
+# route component (app.routes.ts lazy-imports it) — removing it breaks
+# `ng build` with TS2307.
+/docs
+/postman
+/debug
+
+# Loose doc/scratch files outside those directories.
+/**/*.md
+/**/*.txt
+
+# ...except the WooCommerce plugin's own readme files. The endpoint
+# /api/v1/plugins/nikpal-woocommerce/download zips this directory for
+# installation, and WordPress renders readme.txt on the plugins page, so
+# stripping them would ship a degraded plugin. Negations must follow the
+# rules they override.
+!plugins/**/*.md
+!plugins/**/*.txt
+
+# CI / deployment definitions
+.git
+.gitignore
+.gitlab-ci.yml
+.github
+**/Dockerfile
+**/Dockerfile.*
+**/docker-compose*.yml
+**/.gitlab-ci.yml
+
+# Editor / IDE / OS
+.vscode
+.idea
+.vs
+**/*.swp
+**/*.swo
+.DS_Store
+Thumbs.db
+
+# Misc caches
+**/.cache
+**/.angular
+**/tmp
+
+# CI-only npm cache (see .gitlab-ci.yml). A runner may leave this in the project
+# root; it is not an input to the build and would bloat the context.
+.npm

@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.empty-state {
+  display: grid;
+  gap: 12px;
+  padding: 28px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 18px;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.empty-state__icon {
+  font-size: 2rem;
+}

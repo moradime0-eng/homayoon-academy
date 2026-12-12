@@ -1,0 +1,22 @@
+{
+  "info": {
+    "name": "NikPal API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "List Merchants",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/merchants"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+<section class="page-card">
+  <header class="page-card__header">
+    <div>
+      <h2>{{ titleKey ? (titleKey | translate) : title }}</h2>
+      @if (description || descriptionKey) {
+        <p>{{ descriptionKey ? (descriptionKey | translate) : description }}</p>
+      }
+    </div>
+  </header>
+  <div class="page-card__content">
+    <ng-content></ng-content>
+  </div>
+</section>

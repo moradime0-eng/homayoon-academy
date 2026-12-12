@@ -1,0 +1,8 @@
+:host { display: block; }
+.page { padding: 24px; max-width: 900px; margin: 0 auto; }
+.mt { margin-top: 16px; }
+.wiz-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.eyebrow { margin: 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #00a86b; }
+.wiz-header h1 { margin: 4px 0 6px; font-size: 1.6rem; font-weight: 800; color: #0f172a; }
+.subtitle { margin: 0; color: #64748b; font-size: 0.92rem; }
+@media (max-width: 768px) { .page { padding: 16px; } }

@@ -1,0 +1,15 @@
+:host {
+  display: inline-flex;
+}
+
+button[mat-icon-button] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: inherit;
+}
+
+mat-icon {
+  font-size: 1.2rem;
+}

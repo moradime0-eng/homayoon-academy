@@ -1,0 +1,32 @@
+:host { display: block; }
+.page { padding: 24px; max-width: 1200px; margin: 0 auto; }
+.mt { margin-top: 16px; }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.eyebrow { margin: 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #00a86b; }
+.page-header h1 { margin: 4px 0 6px; font-size: 1.8rem; font-weight: 800; color: #0f172a; }
+.subtitle { margin: 0; color: #64748b; font-size: 0.95rem; }
+.header-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.rules-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.rule-card { padding: 18px 20px; border-radius: 18px; border: 1px solid #e8ecf1; }
+.rule-card__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.rule-card__head strong { display: block; color: #0f172a; font-size: 1rem; }
+.rule-strategy { font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #ede9fe; color: #6d28d9; }
+.rule-card__meta { display: flex; flex-wrap: wrap; gap: 14px; color: #64748b; font-size: 0.82rem; margin-bottom: 10px; }
+.rule-card__meta strong { color: #334155; }
+.cond-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.cond-chip { font-size: 0.72rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #f1f5f9; color: #475569; }
+.rule-card__actions { display: flex; gap: 8px; align-items: center; }
+
+.editor { margin-top: 20px; padding: 20px 24px; border-radius: 18px; border: 1px solid #e8ecf1; }
+.editor h3 { margin: 0 0 16px; font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+.editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.full { grid-column: 1 / -1; }
+.conditions { margin-top: 16px; border-top: 1px solid #f1f5f9; padding-top: 16px; }
+.conditions__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.conditions__head h4 { margin: 0; font-size: 0.9rem; font-weight: 700; color: #0f172a; }
+.condition-row { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.condition-row .grow { flex: 1; }
+.editor-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px; }
+
+@media (max-width: 768px) { .page { padding: 16px; } }

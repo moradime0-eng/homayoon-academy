@@ -1,0 +1,18 @@
+:host { display: block; }
+.page { padding: 24px; max-width: 1100px; margin: 0 auto; }
+.mt { margin-top: 16px; }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.eyebrow { margin: 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #00a86b; }
+.page-header h1 { margin: 4px 0 6px; font-size: 1.6rem; font-weight: 800; color: #0f172a; }
+.subtitle { margin: 0; color: #64748b; font-size: 0.92rem; }
+.header-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.settle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.settle-card { padding: 18px 20px; border-radius: 18px; border: 1px solid #e8ecf1; }
+.settle-card h3 { margin: 0 0 14px; font-size: 0.95rem; font-weight: 700; color: #0f172a; }
+.full { width: 100%; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; font-size: 0.88rem; font-weight: 600; color: #334155; }
+
+@media (max-width: 600px) { .row-2 { grid-template-columns: 1fr; } }
+@media (max-width: 768px) { .page { padding: 16px; } }

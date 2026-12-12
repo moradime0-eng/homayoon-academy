@@ -1,0 +1,42 @@
+@use '../../../../theme/variables' as *;
+
+.page-card {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid $border-color;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-sm;
+  padding: 24px;
+}
+
+.page-card::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 4px;
+  background: linear-gradient(90deg, $primary-color, #7dd3fc);
+  content: '';
+}
+
+.page-card__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-card__header h2 {
+  margin: 0;
+  color: $text-color;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.page-card__header p {
+  margin: 6px 0 0;
+  color: $text-muted;
+}
+
+.page-card__content {
+  margin-top: 20px;
+}

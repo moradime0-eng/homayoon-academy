@@ -1,0 +1,114 @@
+<mat-sidenav-container class="shell-container" [dir]="isRTL() ? 'rtl' : 'ltr'">
+  <mat-sidenav class="app-sidenav" [class.collapsed]="isCollapsed()" mode="side" [position]="sidenavPosition()" opened>
+    <div class="brand">
+      <div class="brand__mark">N</div>
+      @if (!isCollapsed()) {
+        <div class="brand__copy">
+          <h2>{{ 'common.appName' | translate }}</h2>
+          <p>{{ 'shell.tagline' | translate }}</p>
+        </div>
+      }
+    </div>
+
+    <nav class="nav-links" [attr.aria-label]="'shell.navigation' | translate">
+      @for (item of navItems(); track item.labelKey) {
+        <div class="nav-group">
+          @if (item.route) {
+            <a class="nav-link" [routerLink]="item.route" routerLinkActive="active" [matTooltip]="isCollapsed() ? (item.labelKey | translate) : ''">
+              <mat-icon>{{ item.icon }}</mat-icon>
+              @if (!isCollapsed()) {
+                <span>{{ item.labelKey | translate }}</span>
+              }
+            </a>
+          } @else {
+            <div class="nav-link nav-link--section">
+              <mat-icon>{{ item.icon }}</mat-icon>
+              @if (!isCollapsed()) {
+                <span>{{ item.labelKey | translate }}</span>
+              }
+            </div>
+          }
+
+          @if (item.children?.length && !isCollapsed()) {
+            <div class="nav-children">
+              @for (child of item.children; track child.labelKey) {
+                <a class="nav-child" [routerLink]="child.route" routerLinkActive="active">
+                  <mat-icon>{{ child.icon }}</mat-icon>
+                  <span>{{ child.labelKey | translate }}</span>
+                </a>
+              }
+            </div>
+          }
+        </div>
+      }
+    </nav>
+
+    @if (!isCollapsed()) {
+      <aside class="sidenav-status">
+        <span class="sidenav-status__dot"></span>
+        <div>
+          <strong>{{ 'shell.systemStatus' | translate }}</strong>
+          <small>{{ 'shell.previewOnly' | translate }}</small>
+        </div>
+      </aside>
+    }
+  </mat-sidenav>
+
+  <mat-sidenav-content class="shell-content">
+    <mat-toolbar class="app-toolbar">
+      <div class="toolbar-heading">
+        <div>
+          <span class="toolbar-title__eyebrow">{{ 'shell.platform' | translate }}</span>
+          <h1>{{ routeLabelKey() | translate }}</h1>
+        </div>
+      </div>
+
+      <div class="toolbar-search">
+        <mat-icon>search</mat-icon>
+        <span>{{ 'shell.searchPlaceholder' | translate }}</span>
+      </div>
+
+      <span class="spacer"></span>
+
+      <app-language-switcher></app-language-switcher>
+      <button mat-icon-button type="button" class="toolbar-action" [attr.aria-label]="'shell.themeToggle' | translate">
+        <mat-icon>dark_mode</mat-icon>
+      </button>
+      <button mat-icon-button type="button" class="toolbar-action" [attr.aria-label]="'navigation.notifications' | translate">
+        <mat-icon>notifications</mat-icon>
+      </button>
+      <div class="profile-pill">
+        <div class="profile-pill__avatar">NP</div>
+        <div>
+          <strong>{{ 'shell.demoOperatorName' | translate }}</strong>
+          <small>{{ 'shell.operator' | translate }}</small>
+        </div>
+      </div>
+
+      <button mat-icon-button type="button" class="toolbar-action" (click)="logout()" [attr.aria-label]="'shell.logout' | translate">
+        <mat-icon>logout</mat-icon>
+      </button>
+
+      <button mat-icon-button type="button" class="collapse-button" (click)="toggleSidenav()" [attr.aria-label]="'shell.toggleNavigation' | translate">
+        <mat-icon>{{ collapseIcon() }}</mat-icon>
+      </button>
+    </mat-toolbar>
+
+    <section class="breadcrumb-bar">
+      <div class="breadcrumb-pill">
+        <span>{{ 'shell.home' | translate }}</span>
+        <mat-icon>{{ isRTL() ? 'chevron_left' : 'chevron_right' }}</mat-icon>
+        <span>{{ routeLabelKey() | translate }}</span>
+      </div>
+    </section>
+
+    <main class="content-shell">
+      <router-outlet />
+    </main>
+
+    <footer class="app-footer">
+      <span>{{ 'shell.footer' | translate }}</span>
+      <span>{{ 'shell.version' | translate }}</span>
+    </footer>
+  </mat-sidenav-content>
+</mat-sidenav-container>

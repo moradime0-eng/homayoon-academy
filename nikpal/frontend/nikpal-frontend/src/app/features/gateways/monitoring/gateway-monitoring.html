@@ -1,0 +1,45 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'gateway.monitoring.eyebrow' | translate }}</p>
+      <h1>{{ 'gateway.monitoring.title' | translate }}</h1>
+      <p class="subtitle">{{ 'gateway.monitoring.subtitle' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button mat-stroked-button routerLink="/admin/gateways"><mat-icon>arrow_back</mat-icon> {{ 'gateway.monitoring.back' | translate }}</button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <gateway-skeleton height="300px" />
+  } @else if (gateways().length === 0) {
+    <gateway-empty-state icon="monitoring" [title]="'gateway.monitoring.emptyTitle' | translate" [description]="'gateway.monitoring.emptyDesc' | translate" />
+  } @else {
+    <mat-form-field appearance="outline" class="gw-select">
+      <mat-label>{{ 'gateway.monitoring.selectGateway' | translate }}</mat-label>
+      <mat-select [ngModel]="selectedId()" (ngModelChange)="select($event)">
+        @for (g of gateways(); track g._id) { <mat-option [value]="g._id">{{ g.displayName }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+
+    @if (health(); as h) {
+      <div class="monitor-grid">
+        <mat-card class="monitor-card">
+          <h3>{{ 'gateway.monitoring.liveResponse' | translate }}</h3>
+          <div class="chart-wrap"><mini-chart type="line" [data]="liveSeries()" color="#00a86b" [label]="'gateway.monitoring.liveResponse' | translate" /></div>
+        </mat-card>
+        <mat-card class="monitor-card">
+          <h3>{{ 'gateway.monitoring.statusOverview' | translate }}</h3>
+          <div class="status-rows">
+            <div class="sr"><span>{{ 'gateway.health.api' | translate }}</span><health-badge [status]="h.apiStatus" [label]="'gateway.health.' + h.apiStatus | translate" /></div>
+            <div class="sr"><span>{{ 'gateway.health.verify' | translate }}</span><health-badge [status]="h.verifyStatus" [label]="'gateway.health.' + h.verifyStatus | translate" /></div>
+            <div class="sr"><span>{{ 'gateway.health.settlement' | translate }}</span><health-badge [status]="h.settlementStatus" [label]="'gateway.health.' + h.settlementStatus | translate" /></div>
+            <div class="sr"><span>{{ 'gateway.monitoring.errorRate' | translate }}</span><strong>{{ h.errorRate | number:'1.1-1' }}%</strong></div>
+            <div class="sr"><span>{{ 'gateway.monitoring.successRate' | translate }}</span><strong>{{ h.successRate | number:'1.1-1' }}%</strong></div>
+            <div class="sr"><span>{{ 'gateway.monitoring.lastPing' | translate }}</span><strong>{{ h.lastPing | date:'HH:mm:ss' }}</strong></div>
+          </div>
+        </mat-card>
+      </div>
+    }
+  }
+</section>

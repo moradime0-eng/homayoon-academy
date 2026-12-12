@@ -1,0 +1,12 @@
+<section class="page">
+  <header class="wiz-header">
+    <button mat-icon-button routerLink="/admin/gateways" [attr.aria-label]="'gateway.create.back' | translate"><mat-icon>arrow_back</mat-icon></button>
+    <div>
+      <p class="eyebrow">{{ 'gateway.create.eyebrow' | translate }}</p>
+      <h1>{{ 'gateway.create.title' | translate }}</h1>
+      <p class="subtitle">{{ 'gateway.create.subtitle' | translate }}</p>
+    </div>
+  </header>
+
+  <gateway-form [submitLabel]="'gateway.create.submit' | translate" [submitting]="submitting()" (saved)="onSaved($event)" />
+</section>

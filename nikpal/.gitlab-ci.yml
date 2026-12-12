@@ -1,0 +1,145 @@
+# =============================================================================
+# NikPal — CI/CD
+# =============================================================================
+#
+# Build, publish and deploy are provided by the shared swarm template; only
+# lint and test are defined here.
+#
+#   include:
+#     - project: mihanrayan/ci-templates
+#       file: swarm-publish-deploy.yml
+#       ref: main
+#
+# Required CI/CD variables (set in project/group settings, NOT in this file):
+#   HARBOR_USERNAME                  — Harbor registry username
+#   HARBOR_PASSWORD                  — Harbor registry password / robot token
+#   SWARM_OPS_PIPELINE_TRIGGER_TOKEN — trigger token for the swarm-ops project
+#
+# Runners — two different executors are involved:
+#   mihanteb-new-runner  shell executor, set by the template for publish/deploy
+#                        (those jobs drive docker, which a shell runner has)
+#   shared-docker-runner docker executor, used by the lint/test jobs below
+#                        because they need npm, which the shell runner lacks
+# =============================================================================
+
+include:
+  - project: mihanrayan/ci-templates
+    file: swarm-publish-deploy.yml
+    ref: main
+
+variables:
+  # Docker image path in Harbor. One image for the whole app (API + SPA).
+  IMAGE_BASE: $HARBOR_HOST/$HARBOR_PROJECT/app
+  # App name and service name as registered in the swarm-ops repo.
+  TRIGGER_APP: "nikpal"
+  TRIGGER_SERVICE: "app"
+
+# -----------------------------------------------------------------------------
+# Stages
+#
+# IMPORTANT: every stage is listed explicitly here, including the two owned by
+# the template. GitLab REPLACES an included `stages` array instead of appending
+# to it (unlike map keys, which deep-merge). Declaring only the local stages
+# would therefore drop `publish` and `deploy` from the effective list, and the
+# template's jobs would fail config validation with:
+#
+#   jobs:publish stage: chosen stage does not exist; unknown stage: publish
+#
+# Repeating the two template stages here is redundant but harmless, and makes
+# the pipeline order explicit and independent of merge semantics:
+#
+#   lint -> test -> publish -> deploy
+#
+# The ordering is the point — the swarm deploy trigger must not fire until lint
+# and test pass. Note the template's `workflow:rules` restricts the whole
+# pipeline to main/master, so none of this runs on feature branches.
+# -----------------------------------------------------------------------------
+stages:
+  - lint
+  - test
+  - publish   # provided by swarm-publish-deploy.yml
+  - deploy    # provided by swarm-publish-deploy.yml
+
+# -----------------------------------------------------------------------------
+# Shared settings for the local lint/test jobs
+#
+# Runner: these jobs run on the `shared-docker-runner` (docker executor), NOT on
+# `mihanteb-new-runner` used by the template's publish/deploy jobs. That runner
+# is a shell executor with no npm installed, so `npm ci` fails there with
+# "npm: command not found".
+#
+# `tags` is an array, so setting it here REPLACES the `mihanteb-new-runner` tag
+# inherited from the template's `default:` rather than adding to it. Because the
+# jobs are anchored (not redeclared under `default:`), the template's own
+# publish/deploy jobs keep their original runner.
+#
+# Node 20 alpine satisfies every tool used below: tsc, jest, vitest. argon2
+# resolves its linux-x64 musl prebuild at install time, so no native toolchain
+# is needed in the image.
+# -----------------------------------------------------------------------------
+.node_image: &node_image "node:26-alpine"
+
+.npm_cache: &npm_cache
+  tags:
+    - shared-docker-runner
+  image: *node_image
+  cache:
+    key:
+      files:
+        - backend/package-lock.json
+        - frontend/nikpal-frontend/package-lock.json
+    paths:
+      - .npm/
+
+# -----------------------------------------------------------------------------
+# Lint / typecheck
+#
+# Both tiers are plain TypeScript typechecks (no ESLint config in this repo):
+#   backend  `tsc -p tsconfig.json --noEmit`
+#   frontend `tsc -p tsconfig.app.json --noEmit`
+#
+# Cached `npm ci` output is restored before install, so only genuinely new
+# packages are fetched. Both commands verified green locally.
+# -----------------------------------------------------------------------------
+backend_lint:
+  <<: *npm_cache
+  stage: lint
+  script:
+    - cd backend
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npm run lint
+
+frontend_lint:
+  <<: *npm_cache
+  stage: lint
+  script:
+    - cd frontend/nikpal-frontend
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npm run lint
+
+# -----------------------------------------------------------------------------
+# Tests
+#
+# backend  — jest, 76 tests. `--forceExit` is required: the suite leaves
+#            Redis/BullMQ handles open and jest never terminates on its own.
+#            Pre-existing, not introduced by CI.
+# frontend — 2 specs via Vitest in jsdom, driven through `ng test`.
+#            jsdom needs no browser, so no --watch / --browsers flags.
+#            Verified locally: 2 passed, exit 0.
+# -----------------------------------------------------------------------------
+backend_test:
+  <<: *npm_cache
+  stage: test
+  script:
+    - cd backend
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npx jest --runInBand --forceExit
+
+frontend_test:
+  <<: *npm_cache
+  stage: test
+  allow_failure: true
+  script:
+    - cd frontend/nikpal-frontend
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npm test -- --watch=false

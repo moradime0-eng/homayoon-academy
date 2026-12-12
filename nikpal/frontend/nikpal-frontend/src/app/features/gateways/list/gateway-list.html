@@ -1,0 +1,153 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'gateway.list.eyebrow' | translate }}</p>
+      <h1>{{ 'gateway.list.title' | translate }}</h1>
+      <p class="subtitle">{{ 'gateway.list.subtitle' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button mat-stroked-button (click)="load()">
+        <mat-icon>refresh</mat-icon> {{ 'common.refresh' | translate }}
+      </button>
+      <button mat-flat-button color="primary" routerLink="/admin/gateways/new">
+        <mat-icon>add</mat-icon> {{ 'gateway.list.newGateway' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <gateway-toolbar
+    [search]="filters.q"
+    [status]="filters.status"
+    [health]="filters.health"
+    [environment]="filters.environment"
+    [total]="total()"
+    [searchPlaceholder]="'gateway.list.searchPlaceholder' | translate"
+    [statusLabel]="'gateway.list.statusFilter' | translate"
+    [healthLabel]="'gateway.list.healthFilter' | translate"
+    [envLabel]="'gateway.list.envFilter' | translate"
+    (searchChange)="onSearch($event)"
+    (statusChange)="onStatusFilter($event)"
+    (healthChange)="onHealthFilter($event)"
+    (environmentChange)="onEnvFilter($event)"
+    (onRefresh)="load()"
+  />
+
+  @if (selected().size > 0) {
+    <div class="bulk-bar">
+      <span>{{ selected().size }} {{ 'gateway.list.selected' | translate }}</span>
+      <span class="spacer"></span>
+      <button mat-stroked-button (click)="bulkEnable()"><mat-icon>check_circle</mat-icon> {{ 'gateway.list.bulkEnable' | translate }}</button>
+      <button mat-stroked-button (click)="bulkDisable()"><mat-icon>block</mat-icon> {{ 'gateway.list.bulkDisable' | translate }}</button>
+      <button mat-stroked-button (click)="bulkExport()"><mat-icon>download</mat-icon> {{ 'gateway.list.export' | translate }}</button>
+      <button mat-icon-button (click)="clearSelection()"><mat-icon>close</mat-icon></button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="loading-grid">
+      @for (_ of [1,2,3,4,5,6]; track $index) {
+        <gateway-skeleton height="120px" />
+      }
+    </div>
+  } @else if (gateways().length === 0) {
+    <gateway-empty-state
+      icon="lan"
+      [title]="hasFilters() ? ('gateway.list.emptyFilterTitle' | translate) : ('gateway.list.emptyTitle' | translate)"
+      [description]="hasFilters() ? ('gateway.list.emptyFilterDesc' | translate) : ('gateway.list.emptyDesc' | translate)"
+    >
+      @if (!hasFilters()) {
+        <button mat-flat-button color="primary" routerLink="/admin/gateways/new">
+          <mat-icon>add</mat-icon> {{ 'gateway.list.createFirst' | translate }}
+        </button>
+      }
+    </gateway-empty-state>
+  } @else {
+    <!-- Desktop table -->
+    <mat-card class="table-card">
+      <div class="table-wrap">
+        <table class="gw-table">
+          <thead>
+            <tr>
+              <th class="col-check"><mat-checkbox [checked]="allSelected()" (change)="toggleAll()" [attr.aria-label]="'gateway.list.selectAll' | translate" /></th>
+              <th>{{ 'gateway.list.tableGateway' | translate }}</th>
+              <th>{{ 'gateway.list.tableProvider' | translate }}</th>
+              <th>{{ 'gateway.list.tableEnv' | translate }}</th>
+              <th>{{ 'gateway.list.tableStatus' | translate }}</th>
+              <th>{{ 'gateway.list.tableHealth' | translate }}</th>
+              <th>{{ 'gateway.list.tablePriority' | translate }}</th>
+              <th>{{ 'gateway.list.tableSuccess' | translate }}</th>
+              <th>{{ 'gateway.list.tableResponse' | translate }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (g of gateways(); track g._id) {
+              <tr class="table-row" [routerLink]="['/admin/gateways', g._id]" [class.selected]="selected().has(g._id)">
+                <td (click)="$event.stopPropagation()">
+                  <mat-checkbox [checked]="selected().has(g._id)" (change)="toggleSelect(g._id)" [attr.aria-label]="'gateway.list.select' | translate" />
+                </td>
+                <td>
+                  <div class="cell-gw">
+                    <div class="avatar" [style.background]="avatarColor(g.displayName)">{{ g.displayName.charAt(0).toUpperCase() }}</div>
+                    <div>
+                      <strong>{{ g.displayName }}</strong>
+                      <span>{{ g.gatewayId }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td><provider-chip [code]="g.providerCode" /></td>
+                <td><span class="env-tag" [class.sandbox]="g.environment === 'sandbox'">{{ 'gateway.environment.' + g.environment | translate }}</span></td>
+                <td><gateway-status-chip [status]="g.status" [label]="'gateway.status.' + g.status | translate" /></td>
+                <td><health-badge [status]="g.healthStatus" [label]="'gateway.health.' + g.healthStatus | translate" /></td>
+                <td class="cell-num">{{ g.priority }}</td>
+                <td class="cell-num">{{ g.successRate | number:'1.1-1' }}%</td>
+                <td class="cell-num">{{ g.avgResponseTime | number:'1.0-0' }}ms</td>
+                <td (click)="$event.stopPropagation()">
+                  <button mat-icon-button [matMenuTriggerFor]="rowMenu" [attr.aria-label]="'common.actions' | translate"><mat-icon>more_vert</mat-icon></button>
+                  <mat-menu #rowMenu="matMenu">
+                    <button mat-menu-item [routerLink]="['/admin/gateways', g._id]"><mat-icon>visibility</mat-icon> {{ 'gateway.list.view' | translate }}</button>
+                    <button mat-menu-item [routerLink]="['/admin/gateways', g._id, 'edit']"><mat-icon>edit</mat-icon> {{ 'gateway.list.edit' | translate }}</button>
+                    <button mat-menu-item (click)="toggleStatus(g)"><mat-icon>swap_horiz</mat-icon> {{ 'gateway.list.toggleStatus' | translate }}</button>
+                    <button mat-menu-item (click)="confirmDelete(g)" class="danger"><mat-icon color="warn">delete</mat-icon> {{ 'gateway.list.delete' | translate }}</button>
+                  </mat-menu>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <mat-paginator [length]="total()" [pageIndex]="page() - 1" [pageSize]="pageSize()" [pageSizeOptions]="[10, 20, 50]" (page)="onPage($event)" />
+    </mat-card>
+
+    <!-- Mobile cards -->
+    <div class="mobile-cards">
+      @for (g of gateways(); track g._id) {
+        <mat-card class="mob-card" [routerLink]="['/admin/gateways', g._id]">
+          <div class="mob-card__top">
+            <div class="cell-gw">
+              <div class="avatar" [style.background]="avatarColor(g.displayName)">{{ g.displayName.charAt(0).toUpperCase() }}</div>
+              <div>
+                <strong>{{ g.displayName }}</strong>
+                <span>{{ g.gatewayId }}</span>
+              </div>
+            </div>
+            <button mat-icon-button [matMenuTriggerFor]="mobMenu" (click)="$event.stopPropagation()" [attr.aria-label]="'common.actions' | translate"><mat-icon>more_vert</mat-icon></button>
+            <mat-menu #mobMenu="matMenu">
+              <button mat-menu-item [routerLink]="['/admin/gateways', g._id]"><mat-icon>visibility</mat-icon> {{ 'gateway.list.view' | translate }}</button>
+              <button mat-menu-item [routerLink]="['/admin/gateways', g._id, 'edit']"><mat-icon>edit</mat-icon> {{ 'gateway.list.edit' | translate }}</button>
+              <button mat-menu-item (click)="toggleStatus(g)"><mat-icon>swap_horiz</mat-icon> {{ 'gateway.list.toggleStatus' | translate }}</button>
+              <button mat-menu-item (click)="confirmDelete(g)"><mat-icon color="warn">delete</mat-icon> {{ 'gateway.list.delete' | translate }}</button>
+            </mat-menu>
+          </div>
+          <div class="mob-card__meta">
+            <div><small>{{ 'gateway.list.tableProvider' | translate }}</small><provider-chip [code]="g.providerCode" /></div>
+            <div><small>{{ 'gateway.list.tableStatus' | translate }}</small><gateway-status-chip [status]="g.status" [label]="'gateway.status.' + g.status | translate" /></div>
+            <div><small>{{ 'gateway.list.tableHealth' | translate }}</small><health-badge [status]="g.healthStatus" [label]="'gateway.health.' + g.healthStatus | translate" /></div>
+            <div><small>{{ 'gateway.list.tableSuccess' | translate }}</small><span>{{ g.successRate | number:'1.1-1' }}%</span></div>
+            <div><small>{{ 'gateway.list.tableResponse' | translate }}</small><span>{{ g.avgResponseTime | number:'1.0-0' }}ms</span></div>
+          </div>
+        </mat-card>
+      }
+    </div>
+  }
+</section>
