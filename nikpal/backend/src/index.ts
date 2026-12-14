@@ -55,8 +55,8 @@ app.disable('x-powered-by');
 // overridden for what the built bundle actually needs:
 //   * style-src 'unsafe-inline' — the emitted index.html inlines critical CSS
 //     and Angular Material injects component styles at runtime
-//   * fonts.googleapis.com / fonts.gstatic.com — index.html loads the
-//     Vazirmatn + Material Symbols webfonts from the CDN
+//   * font-src is same-origin only — Vazirmatn and Material Symbols are
+//     self-hosted under /assets/fonts, so no CDN origin is needed
 //   * img-src blob: — the gateway-ops views download JSON reports through
 //     URL.createObjectURL, and trustseal.enamad.ir serves the footer seal
 app.use(
@@ -83,8 +83,12 @@ app.use(
         // by script-src, so this does not open the page to injected scripts.
         'script-src-attr': ["'unsafe-inline'"],
         'style-src': ["'self'", "'unsafe-inline'"],
-        'style-src-elem': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-        'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+        'style-src-elem': ["'self'", "'unsafe-inline'"],
+        // Fonts are self-hosted (src/assets/fonts → /assets/fonts):
+        // Vazirmatn (variable, arabic + latin subsets) and a subset of
+        // Material Symbols Rounded. Keeping this same-origin only means the
+        // app makes zero requests to fonts.googleapis.com / fonts.gstatic.com.
+        'font-src': ["'self'", 'data:'],
         'img-src': ["'self'", 'data:', 'blob:', 'https://trustseal.enamad.ir'],
         // MUST be disabled. Helmet enables this by default, and it makes the
         // browser rewrite every relative subresource (`main-<hash>.js`,

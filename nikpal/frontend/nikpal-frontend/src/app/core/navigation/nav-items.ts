@@ -22,7 +22,7 @@ export const NAV_ITEMS: NavItem[] = [
   { labelKey: 'navigation.merchants', route: '/merchants', icon: 'storefront' },
   { labelKey: 'navigation.gateways', route: '/gateways', icon: 'lan' },
   { labelKey: 'navigation.transactions', route: '/transactions', icon: 'payments' },
-  { labelKey: 'navigation.newPayment', route: '/payments/new', icon: 'add_payment' },
+  { labelKey: 'navigation.newPayment', route: '/payments/new', icon: 'add_card' },
   { labelKey: 'navigation.settlements', route: '/settlements', icon: 'account_balance' },
   { labelKey: 'navigation.settlementReconciliation', route: '/settlements/reconciliation', icon: 'fact_check' },
   { labelKey: 'navigation.reports', route: '/reports', icon: 'monitoring' },

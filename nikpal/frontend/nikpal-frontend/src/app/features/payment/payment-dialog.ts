@@ -87,7 +87,7 @@ export type PaymentSuccessDialogAction = 'create-another' | 'go-to-transactions'
         <mat-icon>open_in_new</mat-icon> باز کردن درگاه
       </button>
       <button mat-button color="primary" (click)="dialogRef.close('create-another')">
-        <mat-icon>add_payment</mat-icon> بازگشت به پرداخت جدید
+        <mat-icon>add_card</mat-icon> بازگشت به پرداخت جدید
       </button>
       <button mat-button (click)="dialogRef.close('go-to-transactions')">
         <mat-icon>receipt_long</mat-icon> رفتن به لیست تراکنش‌ها

@@ -20,9 +20,12 @@
   <meta name="twitter:title" content="نیک‌پال — پلتفرم مدیریت پرداخت آنلاین">
   <meta name="twitter:description" content="اتصال به ۱۲+ درگاه بانکی، داشبورد لحظه‌ای، تسویه خودکار و API. ثبت‌نام رایگان.">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!--
+    فونت‌ها به صورت لوکال (self-hosted) از پوشه src/assets/fonts بارگذاری می‌شوند
+    (Vazirmatn + Material Symbols Rounded) و @font-face آن‌ها در styles.scss تعریف
+    شده است. دیگر هیچ درخواستی به fonts.googleapis.com / fonts.gstatic.com زده
+    نمی‌شود؛ در نتیجه اپ در شبکه‌های محدود/فیلترشده هم فونت را درست نمایش می‌دهد.
+  -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
