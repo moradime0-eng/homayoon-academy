@@ -1,7 +1,7 @@
 <!-- Scroll progress bar -->
 <div class="scroll-progress" [style.transform]="'scaleX(' + scrollProgress() + ')'"></div>
 
-<div class="course-detail-page noise bg-grid" dir="rtl">
+<div class="course-detail-page bg-grid" dir="rtl">
   <!-- لایه نوری مجزا -->
   <div class="ambient-layer" aria-hidden="true">
     <div class="glow g1"></div>
@@ -40,6 +40,48 @@
 
     <!-- ================= MAIN CONTENT ================= -->
     <ng-container *ngIf="!isLoading() && !hasError() && course() as data">
+      <ng-template #purchaseAction>
+                  <!-- CTA -->
+                  <div class="cta">
+                    <ng-container *ngIf="isFree(); else paidFlow">
+                      <button class="btn-cta btn-success" (click)="goToLearning()">
+                        <mat-icon>play_circle</mat-icon><span>ورود به دوره</span>
+                      </button>
+                    </ng-container>
+                    <ng-template #paidFlow>
+                      <ng-container *ngIf="isEnrolled(); else notEnrolled">
+                        <button class="btn-cta btn-success" (click)="goToLearning()">
+                          <mat-icon>check_circle</mat-icon
+                          ><span>ورود به دوره — شما دانشجو هستید</span>
+                        </button>
+                      </ng-container>
+                      <ng-template #notEnrolled>
+                        <ng-container *ngIf="isInCart(); else buyBtn">
+                          <a routerLink="/cart" class="btn-cta btn-outline-success">
+                            <mat-icon>shopping_bag</mat-icon><span>در سبد شماست — پرداخت</span>
+                          </a>
+                        </ng-container>
+                        <ng-template #buyBtn>
+                          <button
+                            class="btn-cta btn-primary-grad"
+                            (click)="addToCart()"
+                            [disabled]="addingToCart()"
+                          >
+                            <span class="shine"></span>
+                            <ng-container *ngIf="!addingToCart(); else loadingSp">
+                              <mat-icon>shopping_cart</mat-icon><span>افزودن به سبد خرید</span>
+                            </ng-container>
+                            <ng-template #loadingSp>
+                              <span class="spinner sm"></span><span>در حال افزودن...</span>
+                            </ng-template>
+                          </button>
+                        </ng-template>
+                      </ng-template>
+                    </ng-template>
+                  </div>
+
+      </ng-template>
+      <div *ngIf="showMobileBuy()" class="mobile-purchase"><strong>{{ data.isFree ? "رایگان" : (displayPrice() | toman) }}</strong><ng-container *ngTemplateOutlet="purchaseAction"></ng-container></div>
       <!-- Breadcrumb -->
       <nav class="breadcrumb" [appReveal]="0">
         <a routerLink="/">خانه</a>
@@ -75,14 +117,14 @@
             </p>
 
             <div class="meta-row" [appReveal]="270">
-              <div class="rating-box">
+              <button type="button" class="rating-box" (click)="setActiveTab('reviews'); scrollToTabs()">
                 <app-rating-stars [rating]="data.averageRating || 0" size="small" [readonly]="true">
                 </app-rating-stars>
                 <span class="rating-number">{{
                   data.averageRating || 0 | number: '1.1-1' | faNum
                 }}</span>
                 <span class="reviews-count">({{ data.totalReviews || 0 | faNum }} نظر)</span>
-              </div>
+              </button>
               <div class="meta-item">
                 <mat-icon>people</mat-icon> {{ data.totalStudents | faNum }} دانشجو
               </div>
@@ -94,6 +136,7 @@
               </div>
             </div>
 
+            <div class="hero-foot">
             <!-- Instructor inline card -->
             <button
               class="instructor-inline glass"
@@ -116,58 +159,6 @@
               </span>
               <span class="cta">مشاهده رزومه <mat-icon>arrow_back</mat-icon></span>
             </button>
-
-            <!-- What you learn -->
-            <div class="learn-panel glass" *ngIf="data.learningOutcomes?.length" [appReveal]="450">
-              <div class="lp-head">
-                <span class="ico"><mat-icon>auto_awesome</mat-icon></span>
-                <h3>چه چیزی یاد می‌گیرید؟</h3>
-              </div>
-              <ul>
-                <li *ngFor="let o of data.learningOutcomes.slice(0, 8)">
-                  <mat-icon>check_circle</mat-icon>
-                  <span>{{ o }}</span>
-                </li>
-              </ul>
-            </div>
-
-            <!-- Prerequisites / پیش‌نیازها -->
-            <div class="prereq-panel glass" *ngIf="data.requirements?.length" [appReveal]="480">
-              <div class="lp-head">
-                <span class="ico"><mat-icon>checklist</mat-icon></span>
-                <h3>پیش‌نیازهای این دوره</h3>
-              </div>
-              <div class="prereq-tags">
-                <ng-container *ngFor="let req of data.requirements">
-                  <!-- اگر دوره مرتبط وجود دارد، لینک مستقیم به صفحه دوره -->
-                  <a
-                    *ngIf="getReqCourse(req, data) as linkedCourse"
-                    class="prereq-tag linked"
-                    [routerLink]="['/course', linkedCourse.slug]"
-                    [title]="'مشاهده دوره: ' + linkedCourse.title"
-                  >
-                    <mat-icon>school</mat-icon>
-                    {{ req }}
-                    <span class="prereq-link-hint">مشاهده دوره</span>
-                  </a>
-                  <!-- اگر دوره مرتبط وجود ندارد، لینک به جستجو -->
-                  <a
-                    *ngIf="!getReqCourse(req, data)"
-                    class="prereq-tag"
-                    [routerLink]="['/courses']"
-                    [queryParams]="{ search: req }"
-                    [title]="'جستجوی دوره‌های مرتبط با ' + req"
-                  >
-                    <mat-icon>local_offer</mat-icon>
-                    {{ req }}
-                  </a>
-                </ng-container>
-              </div>
-              <p class="prereq-hint">
-                <mat-icon>info_outline</mat-icon>
-                روی هر پیش‌نیاز کلیک کنید تا دوره مرتبط را ببینید
-              </p>
-            </div>
 
             <!-- Share -->
             <div class="share-row" [appReveal]="540">
@@ -202,8 +193,9 @@
             </div>
           </div>
 
+          </div>
           <!-- RIGHT/SIDEBAR: BUY CARD -->
-          <aside class="sticky-sidebar">
+          <aside class="sticky-sidebar" #buyCard>
             <div class="buy-card-wrap" [appReveal]="180">
               <div class="halo"></div>
               <div class="buy-card glass-strong">
@@ -290,7 +282,7 @@
                           <div class="countdown-timer-inner">
                             <mat-icon>timer</mat-icon>
                             <span class="countdown-label">زمان باقی‌مانده:</span>
-                            <span class="countdown-value">{{ countdownTimer() }}</span>
+                            <span class="clock" dir="ltr"><span *ngFor="let part of countdownTimer()?.split(':'); let i = index"><b>{{ part | faNum }}</b><small>{{ ['ساعت', 'دقیقه', 'ثانیه'][i] }}</small></span></span>
                           </div>
                         </div>
                         <div class="countdown-expired" *ngIf="countdownExpired()">
@@ -321,47 +313,10 @@
                         </div>
                       </ng-container>
                     </ng-template>
+                    <p class="saving" *ngIf="displayOldPrice() > displayPrice() && !data.isFree">سود شما از این خرید: {{ displayOldPrice() - displayPrice() | toman }}</p>
                   </div>
 
-                  <!-- CTA -->
-                  <div class="cta">
-                    <ng-container *ngIf="isFree(); else paidFlow">
-                      <button class="btn-cta btn-success" (click)="goToLearning()">
-                        <mat-icon>play_circle</mat-icon><span>ورود به دوره</span>
-                      </button>
-                    </ng-container>
-                    <ng-template #paidFlow>
-                      <ng-container *ngIf="isEnrolled(); else notEnrolled">
-                        <button class="btn-cta btn-success" (click)="goToLearning()">
-                          <mat-icon>check_circle</mat-icon
-                          ><span>ورود به دوره — شما دانشجو هستید</span>
-                        </button>
-                      </ng-container>
-                      <ng-template #notEnrolled>
-                        <ng-container *ngIf="isInCart(); else buyBtn">
-                          <a routerLink="/cart" class="btn-cta btn-outline-success">
-                            <mat-icon>shopping_bag</mat-icon><span>در سبد شماست — پرداخت</span>
-                          </a>
-                        </ng-container>
-                        <ng-template #buyBtn>
-                          <button
-                            class="btn-cta btn-primary-grad"
-                            (click)="addToCart()"
-                            [disabled]="addingToCart()"
-                          >
-                            <span class="shine"></span>
-                            <ng-container *ngIf="!addingToCart(); else loadingSp">
-                              <mat-icon>shopping_cart</mat-icon><span>افزودن به سبد خرید</span>
-                            </ng-container>
-                            <ng-template #loadingSp>
-                              <span class="spinner sm"></span><span>در حال افزودن...</span>
-                            </ng-template>
-                          </button>
-                        </ng-template>
-                      </ng-template>
-                    </ng-template>
-                  </div>
-
+                  <ng-container *ngTemplateOutlet="purchaseAction"></ng-container>
                   <div class="guarantee" *ngIf="!isFree()">
                     <mat-icon>verified_user</mat-icon><span>ضمانت ۷ روزه بازگشت وجه</span>
                   </div>
@@ -397,8 +352,60 @@
               </div>
             </div>
           </aside>
-        </div>
-      </section>
+          <div class="course-content">
+            <!-- What you learn -->
+            <div class="learn-panel glass" *ngIf="data.learningOutcomes?.length" [appReveal]="450">
+              <div class="lp-head">
+                <span class="ico"><mat-icon>auto_awesome</mat-icon></span>
+                <div><h3>چه چیزی در این دوره یاد می‌گیرید؟</h3><small>مهارت‌های کلیدی و خروجی‌های عملی پس از اتمام دوره</small></div>
+              </div>
+              <ul>
+                <li *ngFor="let o of data.learningOutcomes">
+                  <mat-icon>check_circle</mat-icon>
+                  <span>{{ o }}</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Prerequisites / پیش‌نیازها -->
+            <div class="prereq-panel glass" *ngIf="data.requirements?.length" [appReveal]="480">
+              <div class="lp-head">
+                <span class="ico"><mat-icon>checklist</mat-icon></span>
+                <h3>پیش‌نیازهای این دوره</h3>
+              </div>
+              <div class="prereq-tags">
+                <ng-container *ngFor="let req of data.requirements">
+                  <!-- اگر دوره مرتبط وجود دارد، لینک مستقیم به صفحه دوره -->
+                  <a
+                    *ngIf="getReqCourse(req, data) as linkedCourse"
+                    class="prereq-tag linked"
+                    [routerLink]="['/course', linkedCourse.slug]"
+                    [title]="'مشاهده دوره: ' + linkedCourse.title"
+                  >
+                    <mat-icon>school</mat-icon>
+                    {{ req }}
+                    <span class="prereq-link-hint">مشاهده دوره</span>
+                  </a>
+                  <!-- اگر دوره مرتبط وجود ندارد، لینک به جستجو -->
+                  <a
+                    *ngIf="!getReqCourse(req, data)"
+                    class="prereq-tag"
+                    [routerLink]="['/courses']"
+                    [queryParams]="{ search: req }"
+                    [title]="'جستجوی دوره‌های مرتبط با ' + req"
+                  >
+                    <mat-icon>local_offer</mat-icon>
+                    {{ req }}
+                  </a>
+                </ng-container>
+              </div>
+              <p class="prereq-hint">
+                <mat-icon>info_outline</mat-icon>
+                روی هر پیش‌نیاز کلیک کنید تا دوره مرتبط را ببینید
+              </p>
+            </div>
+
+
 
       <!-- ===================== TABS NAVIGATION ===================== -->
       <div #tabsNav class="tabs-nav glass-strong">
@@ -477,8 +484,9 @@
                 [class.open]="isSectionExpanded(sec._id)"
               >
                 <!-- هدر فصل -->
-                <button class="sec-head" (click)="toggleSection(sec._id)">
-                  <span class="t">فصل {{ i + 1 | faNum }}. {{ sec.title }}</span>
+                <button [attr.aria-expanded]="isSectionExpanded(sec._id)" class="sec-head" (click)="toggleSection(sec._id)">
+                  <span class="section-index">{{ (i + 1).toString().padStart(2, "0") | faNum }}</span>
+                  <span class="t">{{ sec.title }}<small>{{ (sec.lectures?.length ?? 0) | faNum }} درس</small></span>
                   <mat-icon class="chev">expand_more</mat-icon>
                 </button>
 
@@ -787,6 +795,10 @@
           </ng-template>
         </section>
       </div>
+
+          </div>
+        </div>
+      </section>
 
       <!-- ===================== RELATED COURSES ===================== -->
       <section class="related" *ngIf="relatedCourses().length">
