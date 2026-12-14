@@ -30,8 +30,7 @@
   ></app-category-filter-bar>
 
   @if (isLoading()) {
-    <div class="nr-scroll">
-      <div class="nr-scroll__track">
+    <app-card-rail label="جدیدترین دوره‌ها">
         @for (i of skeletonItems; track $index) {
           <div class="nr-sk">
             <span class="nr-sk__thumb sh"></span>
@@ -41,19 +40,9 @@
             </span>
           </div>
         }
-      </div>
-    </div>
+      </app-card-rail>
   } @else if (courses().length > 0) {
-    <div class="nr-scroll">
-      <!-- Navigation arrows -->
-      <button type="button" class="nr-scroll__nav nr-scroll__nav--left" (click)="scrollLeft()" aria-label="بعدی">
-        <mat-icon>chevron_right</mat-icon>
-      </button>
-      <button type="button" class="nr-scroll__nav nr-scroll__nav--right" (click)="scrollRight()" aria-label="قبلی">
-        <mat-icon>chevron_left</mat-icon>
-      </button>
-
-      <div class="nr-scroll__track">
+    <app-card-rail label="جدیدترین دوره‌ها">
         @for (course of courses(); track course._id || course.id || course.slug; let i = $index) {
           <div class="nr-item" [style.animation-delay]="(i * 60) + 'ms'">
             <span class="nr-badge">جدید</span>
@@ -62,8 +51,7 @@
             </div>
           </div>
         }
-      </div>
-    </div>
+      </app-card-rail>
   } @else if (error()) {
     <div class="empty empty--error">
       <div class="empty__icon-wrap">

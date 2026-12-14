@@ -97,19 +97,8 @@
 }
 
 /* ── Scroll Container ────────────────────────────────────────── */
-.lp-grid {
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  gap: 20px;
-  padding: 10px 4px 20px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
+
 
 /* ── Card — مدرن ── */
 .lp-card {
@@ -118,8 +107,6 @@
   flex-direction: column;
   flex-shrink: 0;
   scroll-snap-align: start;
-  width: 300px;
-  min-width: 300px;
   background: var(--card, #ffffff);
   border: 1px solid var(--border, rgba(23, 14, 60, 0.08));
   border-radius: 20px;
@@ -439,8 +426,6 @@
 /* ── Responsive ── */
 @media (max-width: 768px) {
   .lp-card {
-    width: 270px;
-    min-width: 270px;
   }
 
   .lp-card__cover {
@@ -478,9 +463,6 @@
   }
 
   .lp-card {
-    width: 78vw;
-    min-width: 78vw;
-    max-width: 320px;
   }
 
   .lp-card__cover {

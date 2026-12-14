@@ -1,3 +1,4 @@
+import { CardRailComponent } from '../../card-rail.component';
 import { Component, OnInit, inject, signal, PLATFORM_ID, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -11,7 +12,7 @@ import { optimizeAvatarUrl, resolveImageUrl } from '../../../../core/utils/image
 @Component({
   selector: 'app-top-instructors',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatIconModule, MatTooltipModule, TiltGlareDirective],
+  imports: [CardRailComponent, CommonModule, RouterModule, MatIconModule, MatTooltipModule, TiltGlareDirective],
   templateUrl: './top-instructors.component.html',
   styleUrl: './top-instructors.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

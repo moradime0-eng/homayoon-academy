@@ -64,74 +64,8 @@ $grad-brand: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
 }
 
 // ─── Scroll Container ───
-.nr-scroll {
-  position: relative;
 
-  &__track {
-    display: flex;
-    gap: 1.25rem;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    scroll-behavior: smooth;
-    padding: 0.5rem 0.25rem 1rem;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    &::-webkit-scrollbar { display: none; }
-  }
 
-  // Fade edges
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0; bottom: 0;
-    width: 50px;
-    z-index: 2;
-    pointer-events: none;
-  }
-  &::before {
-    left: 0;
-    background: linear-gradient(to right, var(--bg-surface, #fff), transparent);
-  }
-  &::after {
-    right: 0;
-    background: linear-gradient(to left, var(--bg-surface, #fff), transparent);
-  }
-
-  // Navigation arrows
-  &__nav {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border: none;
-    border-radius: 50%;
-    background: var(--bg-surface, #ffffff);
-    border: 1px solid var(--border-color, #e2e8f0);
-    box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.15);
-    color: var(--text-primary, #0f172a);
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    mat-icon { font-size: 20px; width: 20px; height: 20px; }
-
-    &--left { left: -12px; }
-    &--right { right: -12px; }
-
-    &:hover {
-      background: var(--primary-color, #4f46e5);
-      color: #fff;
-      border-color: var(--primary-color, #4f46e5);
-      box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--primary-color, #4f46e5) 45%, transparent);
-    }
-  }
-}
 
 // ─── Item ───
 .nr-item {

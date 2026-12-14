@@ -1,3 +1,4 @@
+import { CardRailComponent } from '../../card-rail.component';
 // frontend/src/app/features/home/sections/learning-paths-showcase/learning-paths-showcase.component.ts
 
 import {
@@ -24,7 +25,7 @@ import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 @Component({
   selector: 'app-learning-paths-showcase',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatIconModule, TiltGlareDirective, FaNumPipe],
+  imports: [CardRailComponent, CommonModule, RouterModule, MatIconModule, TiltGlareDirective, FaNumPipe],
   templateUrl: './learning-paths-showcase.component.html',
   styleUrl: './learning-paths-showcase.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,7 +39,7 @@ export class LearningPathsShowcaseComponent implements OnInit {
 
   readonly isLoggedIn = computed(() => !!this.authService.currentUser());
 
-  readonly featuredPaths = computed(() => this.paths().slice(0, 4));
+
 
   ngOnInit(): void {
     this.loadFeaturedPaths();
@@ -48,7 +49,7 @@ export class LearningPathsShowcaseComponent implements OnInit {
     this.isLoading.set(true);
 
         this.learningPathService
-      .getAll({ isFeatured: true, limit: 4, sort: 'displayOrder' })
+      .getAll({ isFeatured: true, limit: 12, sort: 'displayOrder' })
       .pipe(
         switchMap((featuredRes: any) => {
           const featured = featuredRes?.data || [];
@@ -57,7 +58,7 @@ export class LearningPathsShowcaseComponent implements OnInit {
           }
           // Fallback to recent paths
           return this.learningPathService
-            .getAll({ limit: 4, sort: '-createdAt' })
+            .getAll({ limit: 12, sort: '-createdAt' })
             .pipe(map((recentRes: any) => recentRes?.data || []));
         }),
         catchError(() => of([] as ILearningPath[])),

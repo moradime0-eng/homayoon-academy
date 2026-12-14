@@ -68,11 +68,8 @@ $grad-brand: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
 }
 
 // ─── Grid ───
-.free-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 1.25rem;
-}
+
+
 
 // ─── Item ───
 .free-item {
@@ -150,7 +147,6 @@ $grad-brand: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
 
 // ═══════════════ Responsive ═══════════════
 @media (max-width: 760px) {
-  .free-grid {
-    grid-template-columns: 1fr;
-  }
+
+
 }

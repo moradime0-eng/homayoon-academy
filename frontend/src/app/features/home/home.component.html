@@ -215,7 +215,7 @@
       ></app-category-filter-bar>
 
       @if (isLoadingCourses()) {
-        <div class="courses">
+        <app-card-rail label="دوره‌های پیشنهاد ویژه">
           @for (i of skeletonCourses; track $index) {
             <article class="course-sk">
               <div class="sh course-sk__thumb"></div>
@@ -226,7 +226,7 @@
               </div>
             </article>
           }
-        </div>
+        </app-card-rail>
       } @else if (featuredError()) {
         <div class="empty empty--error">
           <div class="empty__icon-wrap">
@@ -240,13 +240,13 @@
           </button>
         </div>
       } @else if (featuredCourses().length > 0) {
-        <div class="courses">
+        <app-card-rail label="دوره‌های پیشنهاد ویژه">
           @for (course of featuredCourses(); track course._id || course.id || course.slug; let i = $index) {
             <div class="course-in">
               <app-course-card [course]="course" [index]="i"></app-course-card>
             </div>
           }
-        </div>
+        </app-card-rail>
       } @else {
         <div class="empty">
           <div class="empty__icon-wrap">
