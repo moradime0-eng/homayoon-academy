@@ -158,9 +158,9 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   /** ⭐ قیمت نهایی نمایش‌داده‌شده (کمپین > تخفیف دستی > قیمت اصلی) */
   displayPrice = computed(() => {
     const p = this.pricingInfo();
-    const finalPrice = p?.currentPrice ?? 0;
-    if (p?.campaignApplied && finalPrice > 0) return finalPrice;
-    if (this.isCountdownDiscount() && finalPrice > 0) return finalPrice;
+    const finalPrice = p?.currentPrice;
+    if (p?.campaignApplied && finalPrice != null) return finalPrice;
+    if (this.isCountdownDiscount() && finalPrice != null) return finalPrice;
     const c = this.course() as any;
     if (c?.discountPrice && c.discountPrice > 0) return c.discountPrice;
     return c?.price || 0;
@@ -170,9 +170,9 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   displayOldPrice = computed(() => {
     const p = this.pricingInfo();
     const c = this.course() as any;
-    const finalPrice = p?.currentPrice ?? 0;
-    if (p?.campaignApplied && finalPrice > 0) return p?.originalPrice || c?.price || 0;
-    if (this.isCountdownDiscount() && finalPrice > 0) return p?.originalPrice || c?.price || 0;
+    const finalPrice = p?.currentPrice;
+    if (p?.campaignApplied && finalPrice != null) return p?.originalPrice || c?.price || 0;
+    if (this.isCountdownDiscount() && finalPrice != null) return p?.originalPrice || c?.price || 0;
     if (c?.discountPrice && c.discountPrice > 0) return c.price || 0;
     return 0;
   });
@@ -187,6 +187,16 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   /** ⭐ آیا باید بنر کمپین در دیتیل نمایش داده شود؟ */
   showCampaignBanner = computed(() => this.campaignApplied() && !!this.activeCampaign());
 
+  readonly money = new Intl.NumberFormat('fa-IR');
+  readonly remainingPercent = signal(0);
+  readonly chapterStats = computed(() => Object.fromEntries((this.course()?.sections ?? []).map(section => {
+    const lessons = section.lectures ?? [];
+    const seconds = lessons.reduce((sum, lesson) => sum + (lesson.duration || 0), 0) || section.totalDuration;
+    const minutes = seconds ? Math.max(1, Math.round(seconds / 60)) : 0;
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    const time = [h && `${this.money.format(h)} ساعت`, m && `${this.money.format(m)} دقیقه`].filter(Boolean).join(' و ');
+    return [section._id, {count: lessons.length || section.totalLectures || 0, free: lessons.filter(l => l.isFreePreview).length, time}];
+  })));
   expandedSections = signal<Set<string>>(new Set());
   relatedCourses = signal<Course[]>([]);
 
@@ -305,9 +315,7 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
               normalized.metaDescription || normalized.shortDescription || normalized.title,
           });
 
-          if (normalized.sections && normalized.sections.length > 0) {
-            this.expandedSections.set(new Set([normalized.sections[0]._id]));
-          }
+          this.collapseAllSections();
 
           if (this.authService.isAuthenticated()) {
             this.checkEnrollment(normalized._id);
@@ -470,6 +478,7 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
     const elapsed = now - startAt;
     const progress = Math.min(Math.max(elapsed / totalDuration, 0), 1);
 
+    this.remainingPercent.set((1 - progress) * 100);
     const initialPercent = pricing.initialPercent ?? cd.initialPercent ?? 100;
     const finalPercent = pricing.finalPercent ?? cd.finalPercent ?? 0;
     const mode = pricing.countdownMode ?? cd.mode ?? 'linear';

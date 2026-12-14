@@ -199,126 +199,56 @@
             <div class="buy-card-wrap" [appReveal]="180">
               <div class="halo"></div>
               <div class="buy-card glass-strong">
-                <div
-                  class="video-preview"
-                  (click)="hasPromoVideo() && openVideoModal()"
-                  [class.clickable]="hasPromoVideo()"
-                >
+                <button type="button" class="video-preview" [disabled]="!hasPromoVideo()" (click)="openVideoModal()" [class.clickable]="hasPromoVideo()">
                   <img [src]="data.thumbnail" [alt]="data.title" appImageFallback="course" />
-                  <div class="veil"></div>
-                  <div class="play-overlay" *ngIf="hasPromoVideo()">
-                    <div class="play-btn">
-                      <span class="pulse"></span>
-                      <mat-icon>play_arrow</mat-icon>
-                    </div>
-                    <span class="play-text">تماشای پیش‌نمایش</span>
-                  </div>
-                </div>
-
+                  <span class="veil"></span>
+                  @if (hasPromoVideo()) {
+                    <span class="play-overlay"><span class="play-btn"><mat-icon>play_arrow</mat-icon></span></span>
+                    <span class="preview-caption"><strong>تماشای پیش‌نمایش دوره</strong>
+                      @if (data.promoVideoDuration) { <small dir="ltr">{{ data.promoVideoDuration | duration }}</small> }
+                    </span>
+                  }
+                </button>
                 <div class="card-body">
-                  <!-- 🎯 Campaign Banner (کمپین سراسری) -->
-                  <div
-                    class="offer-bar campaign-offer"
-                    *ngIf="showCampaignBanner()"
-                    [ngClass]="'theme-' + (activeCampaign()?.theme || 'fire')"
-                  >
-                    <mat-icon>local_fire_department</mat-icon>
-                    <span>قیمت ویژه کمپین</span>
-                  </div>
-
-                  <!-- 🔥 Countdown Discount Banner -->
-                  <div
-                    class="offer-bar countdown-offer"
-                    *ngIf="isCountdownDiscount() && discountActive() && !campaignApplied()"
-                  >
-                    <mat-icon>local_fire_department</mat-icon>
-                    <span
-                      >🔥 تخفیف ویژه زمان‌دار — {{ countdownDiscountPercent() | faNum }}٪
-                      تخفیف</span
-                    >
-                  </div>
-
-                  <!-- Regular Manual Discount Banner -->
-                  <div
-                    class="offer-bar"
-                    *ngIf="
-                      !isCountdownDiscount() &&
-                      !campaignApplied() &&
-                      data.discountPrice &&
-                      data.discountPercentage
-                    "
-                  >
-                    <mat-icon>local_fire_department</mat-icon>
-                    <span>پیشنهاد ویژه — {{ data.discountPercentage | faNum }}٪ تخفیف</span>
-                  </div>
-
-                  <div class="price-block">
-                    <ng-container *ngIf="data.isFree; else paidPrice">
-                      <div class="free-price">رایگان</div>
-                    </ng-container>
-
-                    <ng-template #paidPrice>
-                      <!-- ⭐ Campaign Discount Price Display (اولویت با کمپین) -->
-                      <ng-container *ngIf="campaignApplied()">
-                        <div class="old-price">{{ displayOldPrice() | toman }}</div>
-                        <div class="current-row">
-                          <span class="current">{{ displayPrice() | toman }}</span>
-                          <span class="off-badge campaign-badge"
-                            >{{ campaignDiscountPercent() | faNum }}٪ تخفیف</span
-                          >
+                  @if (data.isFree) {
+                    <div class="price-block free-price">رایگان</div>
+                  } @else {
+                    @if (showCampaignBanner()) {
+                      <div class="offer-bar"><mat-icon>auto_awesome</mat-icon><span>{{ activeCampaign()?.title || 'قیمت ویژه کمپین' }}
+                        @if (activeCampaign()?.bannerText) { <small>{{ activeCampaign()?.bannerText }}</small> }
+                      </span></div>
+                    } @else if (!campaignApplied() && countdownActive() && discountActive()) {
+                      <div class="offer-bar timed"><mat-icon>local_fire_department</mat-icon>تخفیف ویژه زمان‌دار <b>{{ displayDiscountPercent() | faNum }}٪ فعال</b></div>
+                    } @else if (!campaignApplied() && !isCountdownDiscount() && data.discountPrice && displayDiscountPercent()) {
+                      <div class="offer-bar"><mat-icon>local_fire_department</mat-icon>پیشنهاد ویژه — {{ displayDiscountPercent() | faNum }}٪ تخفیف</div>
+                    }
+                    <div class="price-block">
+                      @if (displayOldPrice() > displayPrice()) {
+                        <div class="price-history"><s>{{ money.format(displayOldPrice()) }} تومان</s><b>{{ displayDiscountPercent() | faNum }}٪ تخفیف</b></div>
+                      }
+                      <div class="final-price">{{ money.format(displayPrice()) }} <small>تومان</small></div>
+                      @if (displayOldPrice() > displayPrice()) {
+                        <p class="saving">سود شما از این خرید: <strong>{{ money.format(displayOldPrice() - displayPrice()) }} تومان</strong></p>
+                      }
+                      @if (campaignApplied() && priceBeforeCampaign() > displayPrice() && priceBeforeCampaign() < displayOldPrice()) {
+                        <p class="campaign-history">قیمت پیش از کمپین: <s>{{ money.format(priceBeforeCampaign()) }} تومان</s></p>
+                      }
+                      @if (!campaignApplied() && isCountdownDiscount() && countdownActive()) {
+                        <div class="decay-box"><div class="decay-head"><span><mat-icon>timer</mat-icon> زمان باقی‌مانده</span>
+                          <div class="clock" dir="ltr">@for (part of countdownTimer()?.split(':'); track $index) {
+                            @if ($index) { <i>:</i> }<span><b>{{ part | faNum }}</b><small>{{ ['ساعت', 'دقیقه', 'ثانیه'][$index] }}</small></span>
+                          }</div></div>
+                          <div class="decay-track"><i [style.width.%]="remainingPercent()"></i></div>
+                          <div class="decay-note">کاهش تدریجی تخفیف با گذشت زمان <span>{{ (pricingInfo()?.initialPercent ?? data.countdownDiscount?.initialPercent ?? 100) | faNum }}٪ ← {{ (pricingInfo()?.finalPercent ?? data.countdownDiscount?.finalPercent ?? 0) | faNum }}٪</span></div>
                         </div>
-                      </ng-container>
-
-                      <!-- ⏱️ Countdown Discount Price Display -->
-                      <ng-container *ngIf="!campaignApplied() && isCountdownDiscount()">
-                        <div class="old-price">{{ countdownOriginalPrice() | toman }}</div>
-                        <div class="current-row">
-                          <span class="current">{{ countdownCurrentPrice() | toman }}</span>
-                          <span class="off-badge"
-                            >{{ countdownDiscountPercent() | faNum }}٪ تخفیف</span
-                          >
-                        </div>
-                        <div class="countdown-timer" *ngIf="countdownActive()">
-                          <div class="countdown-timer-inner">
-                            <mat-icon>timer</mat-icon>
-                            <span class="countdown-label">زمان باقی‌مانده:</span>
-                            <span class="clock" dir="ltr"><span *ngFor="let part of countdownTimer()?.split(':'); let i = index"><b>{{ part | faNum }}</b><small>{{ ['ساعت', 'دقیقه', 'ثانیه'][i] }}</small></span></span>
-                          </div>
-                        </div>
-                        <div class="countdown-expired" *ngIf="countdownExpired()">
-                          <mat-icon>timer_off</mat-icon>
-                          <span>تخفیف به پایان رسید</span>
-                        </div>
-                      </ng-container>
-
-                      <!-- 🎁 Manual Discount Price Display -->
-                      <ng-container
-                        *ngIf="!campaignApplied() && !isCountdownDiscount() && data.discountPrice"
-                      >
-                        <div class="old-price">{{ data.price | toman }}</div>
-                        <div class="current-row">
-                          <span class="current">{{ data.discountPrice | toman }}</span>
-                          <span class="off-badge"
-                            >{{ data.discountPercentage | faNum }}٪ تخفیف</span
-                          >
-                        </div>
-                      </ng-container>
-
-                      <!-- 🏷️ Regular Price -->
-                      <ng-container
-                        *ngIf="!campaignApplied() && !isCountdownDiscount() && !data.discountPrice"
-                      >
-                        <div class="current-row">
-                          <span class="current">{{ displayPrice() | toman }}</span>
-                        </div>
-                      </ng-container>
-                    </ng-template>
-                    <p class="saving" *ngIf="displayOldPrice() > displayPrice() && !data.isFree">سود شما از این خرید: {{ displayOldPrice() - displayPrice() | toman }}</p>
-                  </div>
-
+                      } @else if (!campaignApplied() && isCountdownDiscount() && countdownExpired()) {
+                        <div class="countdown-expired"><mat-icon>timer_off</mat-icon>تخفیف به پایان رسید</div>
+                      }
+                    </div>
+                  }
                   <ng-container *ngTemplateOutlet="purchaseAction"></ng-container>
                   <div class="guarantee" *ngIf="!isFree()">
-                    <mat-icon>verified_user</mat-icon><span>ضمانت ۷ روزه بازگشت وجه</span>
+                    <mat-icon>verified_user</mat-icon><span>ضمانت ۷ روزه بازگشت وجه بدون قید و شرط</span>
                   </div>
 
                   <div class="includes">
@@ -486,7 +416,10 @@
                 <!-- هدر فصل -->
                 <button [attr.aria-expanded]="isSectionExpanded(sec._id)" class="sec-head" (click)="toggleSection(sec._id)">
                   <span class="section-index">{{ (i + 1).toString().padStart(2, "0") | faNum }}</span>
-                  <span class="t">{{ sec.title }}<small>{{ (sec.lectures?.length ?? 0) | faNum }} درس</small></span>
+                  <span class="t">{{ sec.title }}</span>
+                  @if (chapterStats()[sec._id]; as stats) {
+                    <span class="chapter-meta">@if (stats.free) { <b>{{ stats.free | faNum }} رایگان</b> }<span>{{ stats.count | faNum }} درس</span>@if (stats.time) { <span>{{ stats.time }}</span> }</span>
+                  }
                   <mat-icon class="chev">expand_more</mat-icon>
                 </button>
 

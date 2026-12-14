@@ -45,6 +45,7 @@ export interface Course {
   promoVideo?: string;
   promoVideoType?: PromoVideoType;
   promoVideoUrl?: string;
+  promoVideoDuration?: number;
   /** 🔒 true یعنی ویدیوی معرفی آپلودشده است و باید از مسیر محافظت‌شدهٔ بک‌اند پخش شود */
   promoVideoProtected?: boolean;
   instructor: User; // همیشه populated شده از API
