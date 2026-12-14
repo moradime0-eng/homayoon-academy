@@ -137,28 +137,24 @@
             </div>
 
             <div class="hero-foot">
-            <!-- Instructor inline card -->
-            <button
-              class="instructor-inline glass"
-              *ngIf="data.instructor"
-              (click)="goToInstructorTab()"
-              [appReveal]="360"
-            >
-              <span class="ring">
-                <img
-                  [src]="getInstructorAvatar()"
-                  [alt]="data.instructor.fullName"
-                  (error)="handleAvatarError($event)"
-                />
-              </span>
-              <span class="info">
-                <span class="name">{{ data.instructor.fullName }}</span>
-                <span class="hl" *ngIf="data.instructor.instructorProfile?.headline as h">{{
-                  h
-                }}</span>
-              </span>
-              <span class="cta">مشاهده رزومه <mat-icon>arrow_back</mat-icon></span>
-            </button>
+            @if (instructorCard(); as teacher) {
+              <button type="button" class="instructor-inline" (click)="goToInstructorTab()">
+                <span class="portrait" aria-hidden="true">
+                  @if (teacher.avatar) {
+                    <img [src]="teacher.avatar" alt="" (error)="failedInstructorAvatar.set(teacher.avatar)" />
+                  } @else { <mat-icon>person_outline</mat-icon> }
+                </span>
+                <span class="identity">
+                  <strong><span class="person-name">{{ teacher.name }}</span>
+                    @if (teacher.approved) {
+                      <svg viewBox="0 0 24 24" role="img" aria-label="مدرس تأییدشده"><path d="m12 2 3 1.6 3.4.6 1.5 3.1L22 10l-.7 3.4-.1 3.5-2.9 1.9-2.2 2.7-3.5-.1-3.4.6-2.6-2.3-3.1-1.6-.4-3.5L2 11.4l1.7-3 1-3.3 3.4-.9Z"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/></svg>
+                    }
+                  </strong>
+                  @if (teacher.headline) { <small>{{ teacher.headline }}</small> }
+                </span>
+                <span class="resume">رزومه <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg></span>
+              </button>
+            }
 
             <!-- Share -->
             <div class="share-row" [appReveal]="540">
@@ -494,18 +490,16 @@
 
         <!-- ============ INSTRUCTOR ============ -->
         <section class="tab-panel" *ngIf="activeTab() === 'instructor'">
-          <ng-container *ngIf="data.instructor">
+          <ng-container *ngIf="instructorCard() as teacher">
             <div class="ins-card glass">
               <div class="ins-top">
-                <span class="frame"
-                  ><img
-                    [src]="getInstructorAvatar()"
-                    [alt]="data.instructor.fullName"
-                    (error)="handleAvatarError($event)"
-                /></span>
+                <span class="frame">
+                  @if (teacher.avatar) { <img [src]="teacher.avatar" [alt]="teacher.name" (error)="failedInstructorAvatar.set(teacher.avatar)" /> }
+                  @else { <mat-icon>person_outline</mat-icon> }
+                </span>
                 <div class="ins-meta">
-                  <h3>{{ data.instructor.fullName }}</h3>
-                  <p class="hl" *ngIf="data.instructor.instructorProfile?.headline as h">{{ h }}</p>
+                  <h3>{{ teacher.name }}</h3>
+                  @if (teacher.headline) { <p class="hl">{{ teacher.headline }}</p> }
                   <div class="stats">
                     <div class="stat">
                       <mat-icon>people</mat-icon

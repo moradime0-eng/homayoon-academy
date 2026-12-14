@@ -747,15 +747,20 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   // ================== INSTRUCTOR & REVIEWS HELPERS ==================
-  getInstructorAvatar(): string {
-    const c = this.course();
-    if (!c || !c.instructor) return this.defaultAvatar;
-    const instructor = c.instructor as any;
-    const avatar =
-      instructor.avatar || instructor.profileImage || instructor.instructorProfile?.avatar;
-    if (!avatar || avatar === 'null' || avatar === 'undefined') return this.defaultAvatar;
-    return this.resolveMediaUrl(avatar) || this.defaultAvatar;
-  }
+  readonly failedInstructorAvatar = signal('');
+  readonly instructorCard = computed(() => {
+    const teacher = this.course()?.instructor;
+    if (!teacher || typeof teacher !== 'object') return null;
+    const name = teacher.fullName?.trim();
+    const profile = teacher.instructorProfile;
+    const avatar = teacher.avatar;
+    return {
+      name: name && name !== 'مدرس' ? name : 'مدرس این دوره',
+      headline: profile?.headline?.trim() || profile?.expertise?.filter(Boolean).slice(0, 2).join('، '),
+      approved: profile?.isApproved === true,
+      avatar: avatar && avatar !== this.failedInstructorAvatar() ? avatar : '',
+    };
+  });
 
   /** پیدا کردن دوره مرتبط با یک پیش‌نیاز (بر اساس title) */
   getReqCourse(req: string, course: any): { _id: string; title: string; slug: string } | null {
@@ -1177,9 +1182,12 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   // ================== UTILS ==================
   private normalizeCourseData(courseData: any): Course {
     if (!courseData) return courseData;
-    const instructor = courseData.instructor
-      ? { ...courseData.instructor, avatar: this.resolveMediaUrl(courseData.instructor.avatar) }
-      : courseData.instructor;
+    const source = courseData.instructor;
+    const instructor = source && typeof source === 'object' ? {
+      ...source,
+      fullName: source.fullName?.trim() || source.name?.trim() || '',
+      avatar: this.resolveMediaUrl(source.avatar || source.profileImage || source.instructorProfile?.avatar),
+    } : null;
     // 🔒 اگر بک‌اند لینک خام ویدیوی معرفی را حذف کرده، اینجا هم نباید
     // لینک خام دوباره ساخته شود — فقط فلگ promoVideoProtected می‌ماند.
     const promoVideo = courseData.promoVideoProtected
