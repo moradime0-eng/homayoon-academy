@@ -99,12 +99,8 @@ $grad-brand: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
 // ⚠️ auto-fill استفاده می‌شود (نه auto-fit): با auto-fit و تعداد کم مدرس،
 //    یک کارت کل عرض صفحه را می‌گیرد که ظاهر بدی دارد.
 //    در RTL چیدمان از راست شروع می‌شود (justify-content: flex-start).
-.inst-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 300px));
-  justify-content: flex-start;
-  gap: 1.5rem;
-}
+
+
 
 // ─── Card ───
 .inst-card {
@@ -365,10 +361,8 @@ $grad-brand: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
 
 // ═══════════════ Responsive ═══════════════
 @media (max-width: 900px) {
-  .inst-grid {
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 1.15rem;
-  }
+
+
   .inst-card {
     padding: 1.6rem 1.1rem;
     &__avatar {
@@ -387,15 +381,12 @@ $grad-brand: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
   }
 }
 @media (max-width: 760px) {
-  .inst-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+
+
 }
 @media (max-width: 480px) {
-  .inst-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.8rem;
-  }
+
+
   .inst-card {
     padding: 1.25rem 0.8rem;
     border-radius: 18px;

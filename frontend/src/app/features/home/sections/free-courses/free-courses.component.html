@@ -31,7 +31,7 @@
   ></app-category-filter-bar>
 
   @if (isLoading()) {
-    <div class="free-grid">
+    <app-card-rail label="دوره‌های رایگان">
       @for (i of skeletonItems; track $index) {
         <div class="free-sk">
           <span class="free-sk__thumb sh"></span>
@@ -42,15 +42,15 @@
           </span>
         </div>
       }
-    </div>
+    </app-card-rail>
   } @else if (courses().length > 0) {
-    <div class="free-grid">
+    <app-card-rail label="دوره‌های رایگان">
       @for (course of courses(); track course._id || course.id || course.slug; let i = $index) {
         <div class="free-item" [style.animation-delay]="(i * 60) + 'ms'">
           <app-course-card [course]="course" [index]="i"></app-course-card>
         </div>
       }
-    </div>
+    </app-card-rail>
   } @else if (error()) {
     <div class="empty empty--error">
       <div class="empty__icon-wrap">

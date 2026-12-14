@@ -1,3 +1,4 @@
+import { CardRailComponent } from './card-rail.component';
 import {
   Component,
   DestroyRef,
@@ -44,7 +45,7 @@ interface Feature {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [
+  imports: [CardRailComponent,
     CommonModule,
     RouterModule,
     FormsModule,

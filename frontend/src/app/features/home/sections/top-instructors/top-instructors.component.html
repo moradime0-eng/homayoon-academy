@@ -14,7 +14,7 @@
   </header>
 
   @if (isLoading()) {
-    <div class="inst-grid">
+    <app-card-rail label="مدرسان برتر">
       @for (i of skeletonItems; track $index) {
         <div class="inst-card inst-card--sk">
           <span class="sh inst-card__avatar-sk"></span>
@@ -26,9 +26,9 @@
           </div>
         </div>
       }
-    </div>
+    </app-card-rail>
   } @else if (instructors().length > 0) {
-    <div class="inst-grid">
+    <app-card-rail label="مدرسان برتر">
       @for (inst of instructors(); track inst._id; let i = $index) {
         <a
           class="inst-card"
@@ -99,7 +99,7 @@
           </div>
         </a>
       }
-    </div>
+    </app-card-rail>
   } @else {
     <div class="empty">
       <div class="empty__icon-wrap">

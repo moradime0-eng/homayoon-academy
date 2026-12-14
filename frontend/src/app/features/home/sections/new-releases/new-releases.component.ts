@@ -1,6 +1,7 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal, PLATFORM_ID } from '@angular/core';
+import { CardRailComponent } from '../../card-rail.component';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { Subject, of } from 'rxjs';
@@ -12,7 +13,7 @@ import { CategoryFilterBarComponent } from '../../../../shared/components/catego
 @Component({
   selector: 'app-new-releases',
   standalone: true,
-  imports: [
+  imports: [CardRailComponent,
     CommonModule,
     RouterModule,
     MatIconModule,
@@ -24,7 +25,7 @@ import { CategoryFilterBarComponent } from '../../../../shared/components/catego
 })
 export class NewReleasesComponent implements OnInit {
   private courseService = inject(CourseService);
-  private platformId = inject(PLATFORM_ID);
+
   private destroyRef = inject(DestroyRef);
 
   isLoading = signal(true);
@@ -124,15 +125,5 @@ export class NewReleasesComponent implements OnInit {
     return name ? `جدیدترین دوره‌های ${name}` : 'جدیدترین دوره‌های آموزشی';
   }
 
-  scrollLeft(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-    const el = document.querySelector('.nr-scroll__track');
-    if (el) el.scrollBy({ left: 320, behavior: 'smooth' });
-  }
 
-  scrollRight(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-    const el = document.querySelector('.nr-scroll__track');
-    if (el) el.scrollBy({ left: -320, behavior: 'smooth' });
-  }
 }

@@ -1,3 +1,4 @@
+import { CardRailComponent } from '../../card-rail.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -12,7 +13,7 @@ import { CategoryFilterBarComponent } from '../../../../shared/components/catego
 @Component({
   selector: 'app-free-courses',
   standalone: true,
-  imports: [
+  imports: [CardRailComponent,
     CommonModule,
     RouterModule,
     MatIconModule,
