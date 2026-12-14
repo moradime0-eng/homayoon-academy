@@ -7,6 +7,7 @@ import {
   Validators,
   AbstractControl,
 } from '@angular/forms';
+import { Observable, of, switchMap } from 'rxjs';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../../core/services/auth.service';
@@ -29,7 +30,18 @@ export class ProfileComponent implements OnInit {
   copiedField = signal<string | null>(null);
   avatarPreview = signal<string | null>(null);
 
-  readonly maxBioLength = 300;
+  readonly professional = computed(() => ['instructor', 'admin'].includes(this.authService.userRole() ?? ''));
+  get maxBioLength() { return this.professional() ? 500 : 300; }
+
+  private professionalValues() {
+    const profile = this.authService.currentUser()?.instructorProfile;
+    return {
+      headline: profile?.headline ?? '', biography: profile?.biography ?? '',
+      expertise: profile?.expertise?.join('، ') ?? '', website: profile?.website ?? '',
+      linkedin: profile?.socialLinks?.linkedin ?? '', twitter: profile?.socialLinks?.twitter ?? '',
+      instagram: profile?.socialLinks?.instagram ?? '', youtube: profile?.socialLinks?.youtube ?? '',
+    };
+  }
   private isBrowser = false;
 
   constructor(
@@ -48,6 +60,14 @@ export class ProfileComponent implements OnInit {
       phone: [user?.phone || '', [Validators.pattern(/^09\d{9}$/)]],
       bio: [user?.bio || '', [Validators.maxLength(this.maxBioLength)]],
     });
+
+    if (this.professional()) {
+      const values = this.professionalValues();
+      this.profileForm.addControl('professional', this.fb.group({
+        ...values, headline: [values.headline, Validators.maxLength(200)],
+        biography: [values.biography, Validators.maxLength(3000)],
+      }));
+    }
 
     if (user?.avatar) {
       this.avatarPreview.set(user.avatar);
@@ -140,6 +160,7 @@ export class ProfileComponent implements OnInit {
       fullName: user?.fullName || '',
       phone: user?.phone || '',
       bio: user?.bio || '',
+      professional: this.professionalValues(),
     });
     this.avatarPreview.set(user?.avatar || null);
     this.successMsg.set('');
@@ -177,7 +198,18 @@ export class ProfileComponent implements OnInit {
 
     // ❌ آواتار از اینجا حذف شد چون در onAvatarChange مستقیماً آپلود می‌شود
 
-    this.authService.updateProfile(payload).subscribe({
+    const details = this.profileForm.get('professional');
+    const personalDirty = ['fullName', 'phone', 'bio'].some(key => this.profileForm.get(key)?.dirty);
+    const personalSave: Observable<unknown> = personalDirty ? this.authService.updateProfile(payload) : of(null);
+    personalSave.pipe(switchMap(() => {
+      if (!this.professional() || !details?.dirty) return of(null);
+      const { headline, biography, expertise, website, linkedin, twitter, youtube, instagram } = details.value;
+      return this.authService.updateInstructorProfile({
+        headline: headline.trim(), biography: biography.trim(), website: website.trim(),
+        expertise: expertise.split(/[,،]/).map((item: string) => item.trim()).filter(Boolean),
+        socialLinks: { linkedin: linkedin.trim(), twitter: twitter.trim(), youtube: youtube.trim(), instagram: instagram.trim() },
+      });
+    })).subscribe({
       next: () => {
         this.isUpdating.set(false);
         this.profileForm.markAsPristine();

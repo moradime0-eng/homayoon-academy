@@ -222,6 +222,9 @@
               </span>
             </div>
             <div class="input-container textarea-box">
+              @if (professional()) {
+                <textarea id="bio" formControlName="bio" rows="3" maxlength="500" placeholder="معرفی کوتاه از خودتان..."></textarea>
+              } @else {
               <app-rich-text-editor
                 id="bio"
                 formControlName="bio"
@@ -229,8 +232,122 @@
                 minHeight="150px"
                 [autoExpand]="true"
               ></app-rich-text-editor>
+              }
             </div>
           </div>
+
+          @if (professional() && profileForm.contains('professional')) {
+            <section formGroupName="professional" class="professional-fields">
+              <h3>پروفایل حرفه‌ای مدرس</h3>
+          <!-- Headline -->
+          <div class="form-group">
+            <label><mat-icon>badge</mat-icon> عنوان شغلی (Headline)</label>
+            <div class="input-container">
+              <input
+                type="text"
+                formControlName="headline"
+                placeholder="مثال: مدرس ارشد هوش مصنوعی و توسعه وب"
+              />
+            </div>
+            <div class="field-hint">عنوان کوتاه حرفه‌ای که زیر نام شما نمایش داده می‌شود</div>
+          </div>
+
+          <!-- Biography (Full) -->
+          <div class="form-group">
+            <label><mat-icon>article</mat-icon> بیوگرافی کامل</label>
+            <div class="input-container">
+              <app-rich-text-editor
+                formControlName="biography"
+                placeholder="درباره سوابق تحصیلی، حرفه‌ای و افتخارات خود بنویسید... (پشتیبانی از مارک‌داون)"
+                minHeight="200px"
+                [markdownMode]="true"
+                [autoExpand]="true"
+              ></app-rich-text-editor>
+            </div>
+            <div class="field-hint">{{ profileForm.get('professional.biography')?.value?.length || 0 }} / 3000</div>
+          </div>
+
+          <!-- Expertise -->
+          <div class="form-group">
+            <label><mat-icon>psychology</mat-icon> تخصص‌ها (با کاما جدا کنید)</label>
+            <div class="input-container">
+              <input
+                type="text"
+                formControlName="expertise"
+                placeholder="مثال: Angular, Node.js, Python, هوش مصنوعی"
+              />
+            </div>
+          </div>
+
+          <!-- Website -->
+          <div class="form-group">
+            <label><mat-icon>language</mat-icon> وبسایت شخصی</label>
+            <div class="input-container">
+              <input
+                type="url"
+                formControlName="website"
+                dir="ltr"
+                placeholder="https://example.com"
+              />
+            </div>
+          </div>
+
+          <!-- Social Links Section -->
+          <div class="section-divider">
+            <mat-icon>share</mat-icon>
+            <span>شبکه‌های اجتماعی</span>
+          </div>
+
+          <div class="form-group">
+            <label><mat-icon>link</mat-icon> لینکدین</label>
+            <div class="input-container">
+              <input
+                type="url"
+                formControlName="linkedin"
+                dir="ltr"
+                placeholder="https://linkedin.com/in/..."
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label><mat-icon>link</mat-icon> توییتر / X</label>
+            <div class="input-container">
+              <input
+                type="url"
+                formControlName="twitter"
+                dir="ltr"
+                placeholder="https://twitter.com/..."
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label><mat-icon>link</mat-icon> یوتیوب</label>
+            <div class="input-container">
+              <input
+                type="url"
+                formControlName="youtube"
+                dir="ltr"
+                placeholder="https://youtube.com/@..."
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label><mat-icon>link</mat-icon> اینستاگرام</label>
+            <div class="input-container">
+              <input
+                type="url"
+                formControlName="instagram"
+                dir="ltr"
+                placeholder="https://instagram.com/..."
+              />
+            </div>
+          </div>
+
+            </section>
+          }
 
           <!-- Actions Footer -->
           <div class="form-actions">

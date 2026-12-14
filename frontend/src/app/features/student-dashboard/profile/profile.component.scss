@@ -925,3 +925,6 @@ $shadow-hover: 0 10px 25px -4px rgba(108, 92, 231, 0.15);
     }
   }
 }
+
+.professional-fields { display:grid; gap:1.25rem; min-width:0; }
+.professional-fields .section-divider { display:flex; align-items:center; gap:.5rem; font-weight:700; }
