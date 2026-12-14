@@ -75,6 +75,8 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   private platformId = inject(PLATFORM_ID);
   private videoUploadService = inject(VideoUploadService);
 
+  readonly showMobileBuy = signal(false);
+  @ViewChild('buyCard') buyCard?: ElementRef<HTMLElement>;
   @ViewChild('tabsNav') tabsNav?: ElementRef<HTMLElement>;
 
   // States
@@ -262,6 +264,8 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   @HostListener('window:scroll')
   onScroll(): void {
     if (!isPlatformBrowser(this.platformId)) return;
+    const card = this.buyCard?.nativeElement;
+    this.showMobileBuy.set(!!card && card.getBoundingClientRect().bottom < 80);
     const h = document.documentElement;
     const max = h.scrollHeight - h.clientHeight;
     this.scrollProgress.set(max > 0 ? Math.min(1, Math.max(0, h.scrollTop / max)) : 0);

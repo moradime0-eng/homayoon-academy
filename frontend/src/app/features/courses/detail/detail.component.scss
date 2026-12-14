@@ -1,8 +1,8 @@
 :host {
   /* === DARK THEME (default) === */
-  --cd-bg: #0a0d16;
-  --cd-bg-2: #10131f;
-  --cd-surface: #141827;
+  --cd-bg: #090b10;
+  --cd-bg-2: #0f1219;
+  --cd-surface: #131722;
   --cd-surface-2: #1a1f30;
   --cd-surface-3: #232838;
   --cd-border: rgba(255, 255, 255, 0.08);
@@ -10,9 +10,9 @@
   --cd-hover: rgba(255, 255, 255, 0.04);
   --cd-active: rgba(255, 255, 255, 0.08);
 
-  --cd-text: #e8ebf6;
-  --cd-text-2: #b0b7c9;
-  --cd-text-3: #6e7590;
+  --cd-text: #f4f5f8;
+  --cd-text-2: #b4bccd;
+  --cd-text-3: #7c8599;
 
   --cd-glass: rgba(20, 24, 39, 0.6);
   --cd-glass-s: rgba(20, 24, 39, 0.85);
@@ -59,7 +59,7 @@
 :host-context([data-theme='light']),
 :host-context([data-bs-theme='light']),
 :host-context(.light-mode) {
-  --cd-bg: #f5f7fb;
+  --cd-bg: #f6f7fa;
   --cd-bg-2: #ffffff;
   --cd-surface: #ffffff;
   --cd-surface-2: #f8fafc;
@@ -3160,4 +3160,48 @@
 :host ::selection {
   background: rgba(124, 108, 248, 0.35);
   color: inherit;
+}
+/* Course editorial layout: keep the purchase column alongside the entire syllabus. */
+.course-detail-page { overflow-x: clip; padding: 24px 16px 88px; }
+.content-wrapper { max-width: 1216px; }
+.bg-grid::before { background-size: 64px 64px; opacity: .4; }
+.ambient-layer .glow { animation: none; }
+.ambient-layer .g2 { background: var(--cd-mint); opacity: .055; }
+.hero-grid { grid-template-columns: minmax(0,1fr); gap: 32px; }
+.course-content { min-width: 0; }
+.hero-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.hero-foot .instructor-inline { width: auto; max-width: 100%; margin: 0; }
+.instructor-inline .ring, .instructor-inline .ring img { border-radius: 12px; }
+.instructor-inline .cta { opacity: 1; transform: none; }
+.course-title { font-size: clamp(1.7rem,1.15rem + 1.6vw,2.65rem); line-height: 1.45; }
+.rating-box { font-family: inherit; cursor: pointer; border: 1px solid rgba(245,181,74,.3); background: rgba(245,181,74,.13); border-radius: 12px; padding: 5px 12px; }
+.learn-panel,.prereq-panel { background: var(--cd-surface); border-radius: 16px; margin-bottom: 32px; }
+.learn-panel { position: relative; overflow: hidden; }
+.learn-panel::before { content:''; position:absolute; inset:0 0 auto; height:2px; background:linear-gradient(90deg,transparent,var(--cd-primary),var(--cd-mint),transparent); }
+.learn-panel .lp-head .ico { background: var(--cd-primary-s); color:var(--cd-primary); }
+.lp-head small { color: var(--cd-text-3); }
+.buy-card { border-radius:22px; }
+.buy-card-wrap .halo { display:none; }
+.video-preview { margin:10px 10px 0; border-radius:15px; }
+.btn-primary-grad { background:linear-gradient(135deg,var(--cd-primary),#6654f0); }
+.saving { color:var(--cd-mint); font-size:12px; }
+.clock { display:inline-flex; gap:4px; margin-inline-start:auto; }
+.clock span { display:grid; text-align:center; }
+.clock b { padding:4px 8px; border:1px solid var(--cd-border); background:var(--cd-bg-2); border-radius:8px; font-variant-numeric:tabular-nums; }
+.clock small { font-size:10px; color:var(--cd-text-3); }
+.tabs-nav { top:74px; border-radius:16px; }
+.tabs-nav .pill { background:var(--cd-primary); }
+.section-card { border-radius:16px; }
+.sec-head { gap:14px; background: var(--cd-surface); }
+.sec-head .t { flex:1; }
+.sec-head small { display:block; color:var(--cd-text-3); font-size:12px; font-weight:400; }
+.section-index { padding:5px 8px; border-radius:8px; color:var(--cd-primary); background:var(--cd-primary-s); }
+.mobile-purchase { position:fixed; z-index:110; bottom:0; inset-inline:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px max(10px,env(safe-area-inset-bottom)); background:var(--cd-glass-s); backdrop-filter:blur(18px); border-top:1px solid var(--cd-border); }
+.mobile-purchase .cta { margin:0; }
+@media(min-width:1024px){
+  .hero-grid { grid-template-columns:minmax(0,1fr) 390px; grid-template-areas:'hero buy' 'content buy'; gap:32px 40px; }
+  .course-info { grid-area:hero; }
+  .sticky-sidebar { grid-area:buy; top:84px; }
+  .course-content { grid-area:content; }
+  .mobile-purchase { display:none; }
 }
