@@ -89,7 +89,7 @@ import { PaymentDialog, PaymentDialogData } from '../payment-dialog';
     </a>
 
     <div class="page-header">
-      <mat-icon>add_payment</mat-icon>
+      <mat-icon>add_card</mat-icon>
       <h1>{{ 'payment.create.title' | translate }}</h1>
     </div>
 
