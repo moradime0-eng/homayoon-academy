@@ -259,10 +259,8 @@ export const routes: Routes = [
       },
       {
         path: 'profile',
-        loadComponent: () =>
-          import('./features/instructor/instructor-profile/instructor-profile.component').then(
-            (m) => m.InstructorProfileComponent,
-          ),
+        pathMatch: 'full',
+        redirectTo: '/dashboard/profile',
       },
     ],
   },

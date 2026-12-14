@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment.development';
 import { TokenService } from './token.service';
 import {
   User,
+  InstructorProfile,
   AuthTokens,
   LoginRequest,
   RegisterRequest,
@@ -263,6 +264,14 @@ export class AuthService {
         this.currentUserSignal.set(null);
         this.isAuthenticatedSignal.set(false);
         return throwError(() => error);
+      }),
+    );
+  }
+
+  updateInstructorProfile(data: Pick<InstructorProfile, 'headline' | 'biography' | 'website' | 'socialLinks' | 'expertise'>): Observable<ApiResponse<User>> {
+    return this.http.put<ApiResponse<User>>(`${this.userApiUrl}/instructor-profile`, data).pipe(
+      tap(response => {
+        if (response.success && response.data) this.currentUserSignal.set(response.data);
       }),
     );
   }
