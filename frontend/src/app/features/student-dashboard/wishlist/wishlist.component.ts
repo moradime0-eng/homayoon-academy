@@ -20,6 +20,7 @@ export class WishlistComponent implements OnInit {
   wishlistCourses = signal<Course[]>([]);
   isLoading = signal<boolean>(true);
   isClearing = signal<boolean>(false);
+  clearError = signal(false);
   searchQuery = signal<string>('');
   sortBy = signal<SortOption>('newest');
 
@@ -59,17 +60,11 @@ export class WishlistComponent implements OnInit {
   // --- Computed Stats & Calculations ---
   totalCount = computed(() => this.wishlistCourses().length);
 
-  totalPrice = computed(() => {
-    return this.wishlistCourses().reduce((sum, course) => {
-      const price =
-        course.pricing?.currentPrice ??
-        course.currentPrice ??
-        (course.discountPrice !== undefined && course.discountPrice !== null
-          ? course.discountPrice
-          : course.price || 0);
-      return sum + price;
-    }, 0);
-  });
+  private effectivePrice(course: Course): number {
+    return course.isFree ? 0 : course.pricing?.currentPrice ?? course.currentPrice ?? course.discountPrice ?? course.price ?? 0;
+  }
+
+  totalPrice = computed(() => this.wishlistCourses().reduce((sum, course) => sum + this.effectivePrice(course), 0));
 
   totalOriginalPrice = computed(() => {
     return this.wishlistCourses().reduce((sum, course) => {
@@ -121,9 +116,9 @@ export class WishlistComponent implements OnInit {
 
     // 2. Sorting
     if (sort === 'price_low') {
-      list.sort((a, b) => (a.price || 0) - (b.price || 0));
+      list.sort((a, b) => this.effectivePrice(a) - this.effectivePrice(b));
     } else if (sort === 'price_high') {
-      list.sort((a, b) => (b.price || 0) - (a.price || 0));
+      list.sort((a, b) => this.effectivePrice(b) - this.effectivePrice(a));
     } else if (sort === 'rating') {
       list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
     } else {
@@ -147,6 +142,7 @@ export class WishlistComponent implements OnInit {
       return;
     }
 
+    this.clearError.set(false);
     this.isClearing.set(true);
     this.api.delete<any>('/wishlist/clear').subscribe({
       next: () => {
@@ -154,8 +150,7 @@ export class WishlistComponent implements OnInit {
         this.isClearing.set(false);
       },
       error: () => {
-        // Fallback for UI if route not found
-        this.wishlistCourses.set([]);
+        this.clearError.set(true);
         this.isClearing.set(false);
       },
     });

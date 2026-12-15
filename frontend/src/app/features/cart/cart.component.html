@@ -47,7 +47,7 @@
     </header>
 
     <!-- ================ TRUST BAR ================ -->
-    <div class="trust-bar" *ngIf="!isLoading() && cartService.cartCount() > 0">
+    <div class="trust-bar" *ngIf="!isLoading() && !loadFailed() && cartService.cartCount() > 0">
       <div class="trust-item">
         <mat-icon>lock</mat-icon>
         <span>پرداخت امن</span>
@@ -75,7 +75,10 @@
     </div>
 
     <!-- ================ EMPTY CART ================ -->
-    <div class="empty-cart-container" *ngIf="!isLoading() && cartService.cartCount() === 0">
+    @if (loadFailed()) {
+      <div class="empty-cart-container" role="alert"><p>دریافت سبد خرید ناموفق بود.</p><button type="button" (click)="loadCart()">تلاش مجدد</button></div>
+    }
+    <div class="empty-cart-container" *ngIf="!isLoading() && !loadFailed() && cartService.cartCount() === 0">
       <div class="empty-illustration">
         <div class="empty-orbit">
           <div class="orbit-ring outer"></div>
@@ -105,7 +108,7 @@
     </div>
 
     <!-- ================ MAIN CART CONTENT ================ -->
-    <div class="cart-grid" *ngIf="!isLoading() && cartService.cartCount() > 0">
+    <div class="cart-grid" *ngIf="!isLoading() && !loadFailed() && cartService.cartCount() > 0">
       <!-- ITEMS PANEL -->
       <div class="items-panel">
         <div class="panel-header">
@@ -298,7 +301,7 @@
           </div>
 
           <div class="summary-body" style="padding-top: 0;">
-            <a routerLink="/checkout" class="btn-checkout">
+            <a routerLink="/checkout" [state]="{ couponCode: validatedCode() }" class="btn-checkout">
               <mat-icon>lock</mat-icon>
               <span>ادامه و پرداخت امن</span>
               <mat-icon class="arrow">arrow_back</mat-icon>

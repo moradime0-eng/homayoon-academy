@@ -38,6 +38,12 @@ export const getWishlist = asyncHandler(async (req: Request, res: Response) => {
   return ApiResponse.success(res, wishlistObj);
 });
 
+export const clearWishlist = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.user) throw ApiError.unauthorized();
+  await Wishlist.updateOne({ user: req.user._id }, { $set: { courses: [] } });
+  return ApiResponse.success(res, { courses: [] });
+});
+
 export const checkWishlist = asyncHandler(async (req: Request, res: Response) => {
   const { courseId } = req.params;
   if (!req.user) throw ApiError.unauthorized();
