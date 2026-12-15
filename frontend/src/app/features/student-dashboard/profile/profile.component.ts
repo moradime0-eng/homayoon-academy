@@ -7,7 +7,7 @@ import {
   Validators,
   AbstractControl,
 } from '@angular/forms';
-import { Observable, of, switchMap } from 'rxjs';
+import { UpdateProfileRequest } from '../../../core/models/user.model';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../../core/services/auth.service';
@@ -31,7 +31,7 @@ export class ProfileComponent implements OnInit {
   avatarPreview = signal<string | null>(null);
 
   readonly professional = computed(() => ['instructor', 'admin'].includes(this.authService.userRole() ?? ''));
-  get maxBioLength() { return this.professional() ? 500 : 300; }
+  readonly maxBioLength = 300;
 
   private professionalValues() {
     const profile = this.authService.currentUser()?.instructorProfile;
@@ -113,17 +113,11 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
-    // ۱. پیش‌نمایش آنی محلی
-    if (this.isBrowser) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const localBase64 = reader.result as string;
-        this.avatarPreview.set(localBase64);
-      };
-      reader.readAsDataURL(file);
-    }
-
-    // ۲. آپلود همزمان به سرور جهت ذخیره دائم
+    if (this.isUploadingAvatar()) return;
+    const previous = this.avatarPreview();
+    const preview = URL.createObjectURL(file);
+    this.avatarPreview.set(preview);
+    input.value = '';
     this.isUploadingAvatar.set(true);
     this.errorMsg.set('');
     this.successMsg.set('');
@@ -132,14 +126,14 @@ export class ProfileComponent implements OnInit {
       next: (res: any) => {
         this.isUploadingAvatar.set(false);
         const serverAvatarUrl = res?.data?.avatar || res?.data?.user?.avatar || res?.avatar;
-        if (serverAvatarUrl) {
-          this.avatarPreview.set(serverAvatarUrl);
-        }
+        this.avatarPreview.set(serverAvatarUrl || previous);
+        URL.revokeObjectURL(preview);
         this.successMsg.set('تصویر پروفایل با موفقیت در سرور ذخیره شد.');
       },
       error: (err: any) => {
         this.isUploadingAvatar.set(false);
-        console.error('Avatar Upload Error:', err);
+        this.avatarPreview.set(previous);
+        URL.revokeObjectURL(preview);
         this.errorMsg.set(err?.error?.message || 'خطا در آپلود تصویر');
       },
     });
@@ -179,37 +173,19 @@ export class ProfileComponent implements OnInit {
 
     const formVal = this.profileForm.value;
 
-    // 🔥 پاک‌سازی پې‌لود جهت جلوگیری از خطای Validation بک‌اند
-    const payload: any = {};
-
-    // fullName الزامی است
-    if (formVal.fullName?.trim()) {
-      payload.fullName = formVal.fullName.trim();
+    const payload: UpdateProfileRequest = {};
+    for (const key of ['fullName', 'phone', 'bio'] as const) {
+      if (this.profileForm.get(key)?.dirty) payload[key] = formVal[key].trim();
     }
-
-    // فیلدهای اختیاری: فقط در صورت پر بودن ارسال کن
-    if (formVal.phone?.trim()) {
-      payload.phone = formVal.phone.trim();
-    }
-
-    if (formVal.bio?.trim()) {
-      payload.bio = formVal.bio.trim();
-    }
-
-    // ❌ آواتار از اینجا حذف شد چون در onAvatarChange مستقیماً آپلود می‌شود
-
-    const details = this.profileForm.get('professional');
-    const personalDirty = ['fullName', 'phone', 'bio'].some(key => this.profileForm.get(key)?.dirty);
-    const personalSave: Observable<unknown> = personalDirty ? this.authService.updateProfile(payload) : of(null);
-    personalSave.pipe(switchMap(() => {
-      if (!this.professional() || !details?.dirty) return of(null);
-      const { headline, biography, expertise, website, linkedin, twitter, youtube, instagram } = details.value;
-      return this.authService.updateInstructorProfile({
+    if (this.professional() && this.profileForm.get('professional')?.dirty) {
+      const { headline, biography, expertise, website, linkedin, twitter, youtube, instagram } = formVal.professional;
+      Object.assign(payload, {
         headline: headline.trim(), biography: biography.trim(), website: website.trim(),
         expertise: expertise.split(/[,،]/).map((item: string) => item.trim()).filter(Boolean),
         socialLinks: { linkedin: linkedin.trim(), twitter: twitter.trim(), youtube: youtube.trim(), instagram: instagram.trim() },
       });
-    })).subscribe({
+    }
+    this.authService.updateProfile(payload).subscribe({
       next: () => {
         this.isUpdating.set(false);
         this.profileForm.markAsPristine();

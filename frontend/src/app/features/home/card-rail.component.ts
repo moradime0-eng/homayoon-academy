@@ -19,7 +19,8 @@ import { Component, DestroyRef, ElementRef, afterNextRender, inject, input, sign
     button { width:40px; height:40px; display:grid; place-items:center; border:1px solid var(--border-color,#ddd); border-radius:10px; background:var(--bg-surface,#fff); color:inherit; cursor:pointer; }
     button:disabled { opacity:.35; cursor:default; }
     svg { width:17px; fill:none; stroke:currentColor; stroke-width:2; }
-    .track { display:grid; grid-auto-flow:column; grid-auto-columns:min(84%,max(270px,calc((100% - 48px)/4))); gap:16px; overflow-x:auto; overscroll-behavior-x:contain; padding:12px 0 20px; scroll-snap-type:x proximity; scrollbar-width:thin; }
+    .track { display:grid; grid-auto-flow:column; grid-auto-columns:min(84%,max(270px,calc((100% - 48px)/4))); gap:16px; overflow-x:auto; overscroll-behavior-x:contain; padding:12px 0 20px; scroll-snap-type:x proximity; scrollbar-width:none; }
+    .track::-webkit-scrollbar { display:none; }
   `,
 })
 export class CardRailComponent {

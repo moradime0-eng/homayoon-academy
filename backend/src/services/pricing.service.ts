@@ -112,7 +112,7 @@ export function calculateCountdownPercent(
   const progress = clamp(elapsed / totalDuration, 0, 1);
 
   if (countdown.mode === 'step') {
-    return calculateStepDiscount(countdown, progress);
+    return calculateStepDiscount(countdown, elapsed);
   }
 
   // Linear mode
@@ -148,7 +148,7 @@ function calculateLinearDiscount(
  */
 function calculateStepDiscount(
   countdown: ICountdownDiscount,
-  progress: number,
+  elapsedMs: number,
 ): number {
   const { initialPercent, finalPercent, stepPercent, stepIntervalMinutes } =
     countdown;
@@ -157,16 +157,7 @@ function calculateStepDiscount(
     return initialPercent;
   }
 
-  const totalDurationMs =
-    new Date(countdown.endAt).getTime() - new Date(countdown.startAt).getTime();
-  const stepIntervalMs = stepIntervalMinutes * 60 * 1000;
-  const totalSteps = Math.floor(totalDurationMs / stepIntervalMs);
-
-  if (totalSteps <= 0) {
-    return initialPercent;
-  }
-
-  const currentStep = Math.floor(progress * totalSteps);
+  const currentStep = Math.floor(elapsedMs / (stepIntervalMinutes * 60_000));
   const discountDecrease = currentStep * stepPercent;
   const currentDiscount = initialPercent - discountDecrease;
 

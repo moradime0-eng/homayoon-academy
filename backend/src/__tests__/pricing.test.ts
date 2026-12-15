@@ -148,6 +148,13 @@ describe('Pricing Service', () => {
       expect(result.currentPrice).toBe(90000);
     });
 
+    it('steps at the configured interval even with a partial final interval', () => {
+      const countdown = makeCountdown({ startAt: new Date(0), endAt: new Date(100 * 60000),
+        mode: 'step', stepIntervalMinutes: 30, stepPercent: 10, initialPercent: 40, finalPercent: 0 });
+      expect(calculateCountdownPercent(countdown, new Date(30 * 60000 - 1))).toBe(40);
+      expect(calculateCountdownPercent(countdown, new Date(30 * 60000))).toBe(30);
+    });
+
     it('should return 0% discount before campaign starts', () => {
       const now = Date.now();
       const percent = calculateCountdownPercent(

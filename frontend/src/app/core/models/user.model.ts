@@ -81,7 +81,7 @@ export interface RegisterRequest {
   role?: UserRole;
 }
 
-export interface UpdateProfileRequest {
+export interface UpdateProfileRequest extends Pick<InstructorProfile, 'headline' | 'biography' | 'website' | 'expertise' | 'socialLinks'> {
   fullName?: string;
   phone?: string;
   bio?: string;
