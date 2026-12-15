@@ -17,30 +17,18 @@ import {
   getTenantFolder,
 } from '../config/cloudinary';
 
-/**
- * حذف آواتار قدیمی و آپلود آواتار جدید به Cloudinary
- * تابع کمکی برای جلوگیری از تکرار کد در uploadAvatar و updateProfile
- */
-const processAvatarUpload = async (
-  file: Express.Multer.File,
-  currentAvatar?: string,
-): Promise<string> => {
-  // حذف آواتار قدیمی (Cloudinary یا لوکال)
-  if (currentAvatar) {
-    if (currentAvatar.includes('cloudinary.com')) {
-      await deleteFromCloudinaryByUrl(currentAvatar, 'image');
-    } else if (currentAvatar.startsWith('/uploads/')) {
-      const oldPath = path.join(__dirname, '..', '..', currentAvatar);
-      if (fs.existsSync(oldPath)) {
-        try {
-          fs.unlinkSync(oldPath);
-        } catch (err) {
-          console.warn('Failed to delete old avatar file:', oldPath, err);
-        }
-      }
-    }
+// Keep the previous file available until the replacement is persisted.
+async function removeOldAvatar(previous?: string, replacement?: string): Promise<void> {
+  if (!previous || previous === replacement) return;
+  try {
+    if (previous.includes('cloudinary.com')) await deleteFromCloudinaryByUrl(previous, 'image');
+    else if (previous.startsWith('/uploads/')) await fs.promises.unlink(path.join(__dirname, '..', '..', previous));
+  } catch (err) {
+    console.warn('Failed to clean up replaced avatar:', err);
   }
+}
 
+const processAvatarUpload = async (file: Express.Multer.File): Promise<string> => {
   // آپلود آواتار جدید به Cloudinary
   const folder = getTenantFolder('avatars');
 
@@ -75,7 +63,7 @@ export const uploadAvatar = asyncHandler(async (req: any, res: Response) => {
   }
 
   const user = await User.findById(userId);
-  const avatarUrl = await processAvatarUpload(req.file, user?.avatar);
+  const avatarUrl = await processAvatarUpload(req.file);
 
   // ذخیره در دیتابیس
   const updatedUser = await User.findByIdAndUpdate(
@@ -83,6 +71,7 @@ export const uploadAvatar = asyncHandler(async (req: any, res: Response) => {
     { avatar: avatarUrl },
     { new: true },
   ).select('-password');
+  if (updatedUser) await removeOldAvatar(user?.avatar, avatarUrl);
 
   return ApiResponse.success(
     res,
@@ -111,17 +100,32 @@ export const updateProfile = asyncHandler(async (req: Request, res: Response) =>
     }
   });
 
+  // Apply personal and professional edits together; never replace profile statistics.
+  if (req.path === '/profile' && (req.user.role === 'instructor' || req.user.role === 'admin')) {
+    for (const key of ['headline', 'biography', 'expertise', 'website']) {
+      if (req.body[key] !== undefined) updates[`instructorProfile.${key}`] = req.body[key];
+    }
+    for (const key of ['linkedin', 'twitter', 'instagram', 'youtube']) {
+      if (req.body.socialLinks?.[key] !== undefined) {
+        updates[`instructorProfile.socialLinks.${key}`] = req.body.socialLinks[key];
+      }
+    }
+  }
+  const removePhone = updates.phone === '' || updates.phone === null;
+  if (removePhone) delete updates.phone; // Sparse unique index: missing, not an empty string.
+
   // اگر فایل آواتار آپلود شده، آن را به Cloudinary آپلود کن
   if (req.file) {
-    updates.avatar = await processAvatarUpload(req.file, req.user.avatar);
+    updates.avatar = await processAvatarUpload(req.file);
   }
 
   const updatedUser = await User.findByIdAndUpdate(
     req.user._id,
-    { $set: updates },
+    { $set: updates, ...(removePhone && { $unset: { phone: 1 } }) },
     { new: true, runValidators: true },
   );
 
+  if (req.file && updatedUser) await removeOldAvatar(req.user.avatar, updatedUser.avatar);
   return ApiResponse.success(res, sanitizeUser(updatedUser), 'پروفایل با موفقیت بروزرسانی شد');
 });
 

@@ -38,6 +38,8 @@ import { VideoPlayerComponent } from '../../../shared/components/video-player/vi
 import { environment } from '../../../../environments/environment.development';
 import { isRawMediaUrl } from '../../../core/utils/media-guard.utils';
 
+import { Subject, takeUntil } from 'rxjs';
+
 type TabKey = 'curriculum' | 'instructor' | 'description' | 'reviews';
 
 @Component({
@@ -63,6 +65,7 @@ type TabKey = 'curriculum' | 'instructor' | 'description' | 'reviews';
   styleUrl: './detail.component.scss',
 })
 export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
+  private readonly courseChanged = new Subject<void>();
   private route = inject(ActivatedRoute);
   private courseService = inject(CourseService);
   private reviewService = inject(ReviewService);
@@ -111,7 +114,12 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   reviewHoverRating = signal<number>(0);
 
   isEnrolled = signal<boolean>(false);
-  isInCart = signal<boolean>(false);
+  isInCart = computed(() => {
+    const id = this.course()?._id;
+    return !!id && this.authService.isAuthenticated() && !!this.cartService.cart()?.items.some(
+      item => (typeof item.course === 'string' ? item.course : item.course?._id) === id,
+    );
+  });
   addingToCart = signal<boolean>(false);
   linkCopied = signal<boolean>(false);
 
@@ -261,6 +269,8 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnDestroy(): void {
+    this.courseChanged.next();
+    this.courseChanged.complete();
     this.closeVideoModal();
     this.closeLessonModal();
     this.unlockScroll();
@@ -293,15 +303,24 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   getCourseDetails(slug: string): void {
+    this.courseChanged.next();
+    this.course.set(null);
+    this.isEnrolled.set(false);
+    this.relatedCourses.set([]);
+    this.addingToCart.set(false);
+    this.isLoadingReviews.set(false);
+    this.reviewsPage.set(1);
+    this.totalReviewsPages.set(1);
+    if (this.countdownInterval) clearInterval(this.countdownInterval);
     this.isLoading.set(true);
     this.hasError.set(false);
 
-    this.courseService.getCourseBySlug(slug).subscribe({
+    this.courseService.getCourseBySlug(slug).pipe(takeUntil(this.courseChanged)).subscribe({
       next: (res) => {
         if (res.success && res.data) {
           const courseData = res.data as any;
           const reviewsData: Review[] = courseData.reviews || [];
-          delete courseData.reviews;
+
 
           const normalized = this.normalizeCourseData(courseData);
           this.course.set(normalized);
@@ -319,7 +338,9 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
 
           if (this.authService.isAuthenticated()) {
             this.checkEnrollment(normalized._id);
-            this.checkCart(normalized._id);
+            this.cartService.loadCart().pipe(takeUntil(this.courseChanged)).subscribe({
+              error: () => this.toast.warning('دریافت وضعیت سبد خرید ناموفق بود.'),
+            });
           }
 
           this.loadRelatedCourses(normalized._id);
@@ -345,33 +366,14 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private checkEnrollment(courseId: string): void {
-    this.courseService.checkEnrollment(courseId).subscribe({
+    this.courseService.checkEnrollment(courseId).pipe(takeUntil(this.courseChanged)).subscribe({
       next: (res) => this.isEnrolled.set(res.success && (res.data?.enrolled ?? false)),
       error: () => this.isEnrolled.set(false),
     });
   }
 
-  private checkCart(courseId: string): void {
-    const anyCart = this.cartService as any;
-    if (typeof anyCart.hasItem === 'function') {
-      try {
-        const res = anyCart.hasItem(courseId);
-        if (res && typeof res.subscribe === 'function') {
-          res.subscribe({
-            next: (v: any) => this.isInCart.set(!!v),
-            error: () => this.isInCart.set(false),
-          });
-        } else {
-          this.isInCart.set(!!res);
-        }
-      } catch {
-        this.isInCart.set(false);
-      }
-    }
-  }
-
   loadRelatedCourses(courseId: string): void {
-    this.courseService.getRelatedCourses(courseId).subscribe({
+    this.courseService.getRelatedCourses(courseId).pipe(takeUntil(this.courseChanged)).subscribe({
       next: (res) => {
         if (res.success) {
           this.relatedCourses.set((res.data || []).map((c: any) => this.normalizeCourseData(c)));
@@ -391,7 +393,7 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
     if (!courseId) return;
 
     this.isLoadingReviews.set(true);
-    this.reviewService.getCourseReviews(courseId, page, 10).subscribe({
+    this.reviewService.getCourseReviews(courseId, page, 10).pipe(takeUntil(this.courseChanged)).subscribe({
       next: (res) => {
         if (res.success && res.data) {
           if (page === 1) {
@@ -489,12 +491,8 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
 
     if (mode === 'step' && stepPercent && stepIntervalMinutes) {
       const stepIntervalMs = stepIntervalMinutes * 60 * 1000;
-      const totalSteps = Math.floor(totalDuration / stepIntervalMs);
-      if (totalSteps > 0) {
-        const currentStep = Math.floor(progress * totalSteps);
-        const discountDecrease = currentStep * stepPercent;
-        currentPercent = Math.min(Math.max(initialPercent - discountDecrease, finalPercent), initialPercent);
-      }
+      const steps = Math.floor(elapsed / stepIntervalMs);
+      currentPercent = Math.min(Math.max(initialPercent - steps * stepPercent, finalPercent), initialPercent);
     } else {
       currentPercent = Math.min(Math.max(initialPercent - progress * (initialPercent - finalPercent), finalPercent), initialPercent);
     }
@@ -637,10 +635,10 @@ export class DetailComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     this.addingToCart.set(true);
-    this.cartService.addToCart(activeCourse._id).subscribe({
+    this.cartService.addToCart(activeCourse._id).pipe(takeUntil(this.courseChanged)).subscribe({
       next: () => {
         this.addingToCart.set(false);
-        this.isInCart.set(true);
+
         this.toast.success('دوره آموزشی به سبد خرید اضافه شد.', 'افزودن به سبد', 4000, {
           label: 'مشاهده سبد',
           onClick: () => this.router.navigate(['/cart']),

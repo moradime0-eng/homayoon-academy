@@ -26,7 +26,7 @@ router.use(authenticate);
 
 router.get('/profile', getProfile);
 router.get('/memberships', getUserMemberships);
-router.put('/profile', validate(updateProfileValidator), sanitizeRichText, updateProfile);
+router.put('/profile', validate([...updateProfileValidator, ...updateInstructorProfileValidator]), sanitizeRichText, updateProfile);
 router.put('/profile/avatar', uploadImage.single('avatar'), updateProfile);
 
 // ✅ مسیر آپلود آواتار
