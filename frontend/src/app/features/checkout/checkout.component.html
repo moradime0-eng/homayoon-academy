@@ -247,7 +247,7 @@
         </div>
 
         <div class="pay-button-wrapper">
-          <button class="btn-pay" (click)="submitOrder()" [disabled]="isProcessing">
+          <button class="btn-pay" (click)="submitOrder()" [disabled]="isProcessing || validatingCoupon()">
             <mat-icon *ngIf="!isProcessing">lock</mat-icon>
             <span class="spinner-btn" *ngIf="isProcessing"></span>
             <span>{{ isProcessing ? 'در حال پردازش...' : 'تأیید و پرداخت نهایی' }}</span>
@@ -278,13 +278,13 @@
               type="text"
               placeholder="کد تخفیف خود را وارد کنید"
               [(ngModel)]="couponCode"
-              [disabled]="couponApplied()"
+              [disabled]="validatingCoupon() || couponApplied()"
               (keyup.enter)="applyCoupon()"
             />
             <button
               class="btn-apply"
               (click)="applyCoupon()"
-              [disabled]="couponApplied() || !couponCode.trim()"
+              [disabled]="validatingCoupon() || couponApplied() || !couponCode.trim()"
             >
               <mat-icon *ngIf="!couponApplied()">check</mat-icon>
               <mat-icon *ngIf="couponApplied()">verified</mat-icon>

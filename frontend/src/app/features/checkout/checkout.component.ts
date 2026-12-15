@@ -1,5 +1,5 @@
 import { Component, OnInit, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,6 +20,7 @@ export class CheckoutComponent implements OnInit {
   // Services
   public cartService = inject(CartService);
   private paymentService = inject(PaymentService);
+  private location = inject(Location);
   private router = inject(Router);
 
   // Payment state
@@ -27,6 +28,7 @@ export class CheckoutComponent implements OnInit {
   isProcessing = false;
 
   // Coupon state
+  validatingCoupon = signal(false);
   couponCode = '';
   discount = signal(0);
   couponApplied = signal(false);
@@ -45,6 +47,11 @@ export class CheckoutComponent implements OnInit {
 
     // بارگذاری موجودی کیف پول (اختیاری)
     this.loadWalletBalance();
+    const state = this.location.getState() as { couponCode?: string } | null;
+    if (typeof state?.couponCode === 'string' && state.couponCode.trim()) {
+      this.couponCode = state.couponCode.trim();
+      this.applyCoupon();
+    }
   }
 
   /**
@@ -70,34 +77,25 @@ export class CheckoutComponent implements OnInit {
    */
   applyCoupon(): void {
     const code = this.couponCode?.trim();
-    if (!code) return;
+    if (!code || this.validatingCoupon()) return;
+    this.validatingCoupon.set(true);
 
     this.errorMessage = '';
 
     this.paymentService.validateCoupon(code).subscribe({
       next: (res) => {
-        if (res.success && res.data) {
-          const discountVal = res.data.discountValue;
+        this.validatingCoupon.set(false);
+        if (res.success && typeof res.data?.calculatedDiscount === 'number') {
+          this.couponCode = code;
+          this.discount.set(res.data.calculatedDiscount);
           this.couponApplied.set(true);
           this.errorMessage = '';
-
-          if (res.data.discountType === 'percentage') {
-            const calculated = Math.round(
-              (this.cartService.totalPrice() * discountVal) / 100
-            );
-            this.discount.set(
-              res.data.maxDiscount
-                ? Math.min(calculated, res.data.maxDiscount)
-                : calculated
-            );
-          } else {
-            this.discount.set(discountVal);
-          }
         } else {
           this.errorMessage = 'کد تخفیف نامعتبر است.';
         }
       },
       error: (err) => {
+        this.validatingCoupon.set(false);
         this.errorMessage =
           err?.error?.message ||
           err?.message ||
@@ -163,6 +161,7 @@ export class CheckoutComponent implements OnInit {
    * ارسال سفارش و انتقال به درگاه یا کیف پول
    */
   submitOrder(): void {
+    if (this.validatingCoupon() || this.isProcessing) return;
     const cart = this.cartService.cart();
     if (!cart || !cart.items?.length) {
       this.errorMessage = 'سبد خرید شما خالی است';

@@ -33,7 +33,7 @@ interface Order {
         </div>
       }
 
-      @if (!loading && orders.length === 0) {
+      @if (!loading && !error && orders.length === 0) {
         <div class="empty-state">
           <p>هنوز سفارشی ثبت نشده است.</p>
         </div>
@@ -70,9 +70,16 @@ interface Order {
         </div>
       }
 
+      @if (!loading && totalPages > 1) {
+        <nav aria-label="صفحه‌های سفارش‌ها">
+          <button type="button" [disabled]="page <= 1" (click)="loadPage(page - 1)">قبلی</button>
+          <span>صفحه {{ page }} از {{ totalPages }}</span>
+          <button type="button" [disabled]="page >= totalPages" (click)="loadPage(page + 1)">بعدی</button>
+        </nav>
+      }
       @if (error) {
         <div class="error-state">
-          <p>خطا در دریافت سفارش‌ها. لطفاً دوباره تلاش کنید.</p>
+          <p>خطا در دریافت سفارش‌ها. لطفاً دوباره تلاش کنید.</p><button type="button" (click)="loadPage(requestedPage)">تلاش مجدد</button>
         </div>
       }
     </div>
@@ -148,9 +155,20 @@ export class OrdersComponent implements OnInit {
   loading = true;
   error = false;
 
-  ngOnInit() {
-    this.http.get<any>(`${environment.apiUrl}/payments/history`).subscribe({
+  requestedPage = 1;
+  page = 1;
+  totalPages = 0;
+
+  ngOnInit() { this.loadPage(1); }
+
+  loadPage(page: number) {
+    this.requestedPage = page;
+    this.loading = true;
+    this.error = false;
+    this.http.get<any>(`${environment.apiUrl}/payments/history`, { params: { page } }).subscribe({
       next: (res) => {
+        this.page = page;
+        this.totalPages = res.meta?.totalPages ?? 1;
         this.orders = res.data || res.payments || [];
         this.loading = false;
       },

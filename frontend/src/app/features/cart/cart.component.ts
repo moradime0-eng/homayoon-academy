@@ -25,6 +25,8 @@ export class CartComponent implements OnInit {
   couponCode = signal<string>('');
   isApplyingCoupon = signal<boolean>(false);
   couponError = signal<string>('');
+  validatedCode = signal('');
+  loadFailed = signal(false);
   couponSuccess = signal<string>('');
   removingId = signal<string | null>(null);
   showCouponInput = signal<boolean>(false);
@@ -32,11 +34,14 @@ export class CartComponent implements OnInit {
 
   constructor(public cartService: CartService) {}
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.loadCart(); }
+
+  loadCart(): void {
+    this.loadFailed.set(false);
     this.isLoading.set(true);
     this.cartService.loadCart().subscribe({
       next: () => this.isLoading.set(false),
-      error: () => this.isLoading.set(false),
+      error: () => { this.loadFailed.set(true); this.isLoading.set(false); },
     });
   }
 
@@ -106,12 +111,14 @@ export class CartComponent implements OnInit {
     const code = this.couponCode().trim();
     if (!code) return;
 
+    this.validatedCode.set('');
     this.isApplyingCoupon.set(true);
     this.couponError.set('');
     this.couponSuccess.set('');
 
     this.cartService.applyCoupon(code).subscribe({
       next: () => {
+        this.validatedCode.set(code);
         this.couponSuccess.set('کد تخفیف معتبر است — در مرحله پرداخت اعمال می‌شود');
         this.isApplyingCoupon.set(false);
         this.couponCode.set('');
